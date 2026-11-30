@@ -83,7 +83,8 @@ function siapkanMedan(d) {
   for (const b of B) { const pts = [P(b.gi, b.gj), P(b.gi + b.n, b.gj), P(b.gi, b.gj + b.n), P(b.gi + b.n, b.gj + b.n)]; for (const [x, y] of pts) { x1 = Math.min(x1, x); x2 = Math.max(x2, x); y1 = Math.min(y1, y - 140); y2 = Math.max(y2, y) } }
   resizeSerang(); SG.cam.x = (x1 + x2) / 2; SG.cam.y = (y1 + y2) / 2 + 20; SG.cam.z = clamp(Math.min((SG.W - 24) / (x2 - x1 + 40), (SG.H - 230) / (y2 - y1 + 60)), .4, 1.05);
   $('sgNama').textContent = `${TIERS[t].nm} ${d.desa || 'tanpa nama'}`; $('sgSub').textContent = `milik ${d.nama} · ${SG.penjaga} penjaga · masjid Lv ${ml}`;
-  $('sgAkhir').textContent = 'Batal'; $('sgTip').hidden = false; perbaruiSG();
+  SG.lihat = !!d.lihat; if (SG.lihat) $('sgSub').textContent = `milik ${d.nama}${d.halaqah ? ' · Halaqah ' + d.halaqah : ''} · berkunjung`;
+  $('sgAkhir').textContent = SG.lihat ? 'Kembali' : 'Batal'; $('sgTip').hidden = SG.lihat; $('sgWaktu').hidden = SG.lihat; { const sk = document.querySelector('#serang .sgskor'), sp = document.querySelector('#serang .sgpas'); if (sk) sk.hidden = SG.lihat; if (sp) sp.style.visibility = SG.lihat ? 'hidden' : '' } perbaruiSG();
   $('load').hidden = true; go('serang'); dock(false); if (window.sfx) sfx('ketuk');
   if (!SG.loop) { SG.loop = 1; requestAnimationFrame(frameSerang) }
 }
@@ -114,7 +115,7 @@ function unitBaru(sisi, x, y) {
 }
 function dalamZona(i, j) { return SG.zona.some(([a, b, n]) => i > a && i < a + n && j > b && j < b + n) }
 function turunkan(sx, sy) {
-  if (SG.selesai || SG.sisaTurun <= 0) return false;
+  if (SG.lihat || SG.selesai || SG.sisaTurun <= 0) return false;
   const [wx, wy] = [(sx - SG.W / 2) / SG.cam.z + SG.cam.x, (sy - SG.H / 2) / SG.cam.z + SG.cam.y], i = (wx / 32 + wy / 16) / 2, j = (wy / 16 - wx / 32) / 2;
   if (i < -4 || j < -4 || i > MM + 4 || j > MM + 4) return false;
   if (dalamZona(i, j)) { SG.merah = 1.2; if (window.sfx) sfx('salah'); return false }
@@ -274,7 +275,7 @@ function gambarSerang(t) {
   const tn = SG.tanah; g.drawImage(tn.c, -tn.ox, -tn.oy, tn.c.width / tn.gs, tn.c.height / tn.gs);
   // zona merah
   const zm = SG.mulai ? Math.max(0, SG.merah) : .35 + .15 * Math.sin(t * 3) + Math.max(0, SG.merah);
-  if (zm > 0) { g.globalAlpha = Math.min(.5, zm * .4); for (const [a, b, n] of SG.zona) poly(g, [P(a, b), P(a + n, b), P(a + n, b + n), P(a, b + n)], '#ff5a4a'); g.globalAlpha = 1 }
+  if (zm > 0 && !SG.lihat) { g.globalAlpha = Math.min(.5, zm * .4); for (const [a, b, n] of SG.zona) poly(g, [P(a, b), P(a + n, b), P(a + n, b + n), P(a, b + n)], '#ff5a4a'); g.globalAlpha = 1 }
   const L = [];
   for (const b of SG.B) L.push([b.gi + b.gj + b.n, 0, b]);
   for (const u of SG.U) L.push([u.x + u.y, 1, u]);
@@ -328,7 +329,7 @@ if (scv) {
   scv.addEventListener('pointerup', lepas); scv.addEventListener('pointercancel', e => { pt.delete(e.pointerId); cubit = null; geser = null; tahan.on = false });
   scv.addEventListener('wheel', e => { e.preventDefault(); SG.cam.z = clamp(SG.cam.z * (e.deltaY < 0 ? 1.1 : .9), .35, 1.5) }, { passive: false });
 }
-if ($('sgBack')) $('sgBack').onclick = () => { if (!SG.mulai || SG.selesai) return keluarSerang(); modal('<header>Akhiri serangan?</header><p>Hasil dihitung dari bangunan yang sudah hancur.</p>', [{ t: 'Akhiri sekarang', c: 'b-maroon', f: () => akhiriSerang('mundur') }, { t: 'Lanjut menyerang', c: 'b-soft' }]) };
+if ($('sgBack')) $('sgBack').onclick = () => { if (SG.lihat) { SG.on = false; SG.selesai = true; SG.lihat = false; hubReturn(null); if (window.bukaDunia) setTimeout(() => bukaDunia(), 60); return } if (!SG.mulai || SG.selesai) return keluarSerang(); modal('<header>Akhiri serangan?</header><p>Hasil dihitung dari bangunan yang sudah hancur.</p>', [{ t: 'Akhiri sekarang', c: 'b-maroon', f: () => akhiriSerang('mundur') }, { t: 'Lanjut menyerang', c: 'b-soft' }]) };
 if ($('sgAkhir')) $('sgAkhir').onclick = () => $('sgBack').onclick();
 
 /* ---------- serangan masuk ke desaku ---------- */
