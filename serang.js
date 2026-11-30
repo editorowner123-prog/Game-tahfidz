@@ -83,7 +83,7 @@ function siapkanMedan(d) {
   for (const b of B) { const pts = [P(b.gi, b.gj), P(b.gi + b.n, b.gj), P(b.gi, b.gj + b.n), P(b.gi + b.n, b.gj + b.n)]; for (const [x, y] of pts) { x1 = Math.min(x1, x); x2 = Math.max(x2, x); y1 = Math.min(y1, y - 140); y2 = Math.max(y2, y) } }
   resizeSerang(); SG.cam.x = (x1 + x2) / 2; SG.cam.y = (y1 + y2) / 2 + 20; SG.cam.z = clamp(Math.min((SG.W - 24) / (x2 - x1 + 40), (SG.H - 230) / (y2 - y1 + 60)), .4, 1.05);
   $('sgNama').textContent = `${TIERS[t].nm} ${d.desa || 'tanpa nama'}`; $('sgSub').textContent = `milik ${d.nama} · ${SG.penjaga} penjaga · masjid Lv ${ml}`;
-  SG.lihat = !!d.lihat; if (SG.lihat) $('sgSub').textContent = `milik ${d.nama}${d.halaqah ? ' · Halaqah ' + d.halaqah : ''} · berkunjung`;
+  SG.lihat = !!d.lihat; SG.asal = d.asal || 'dunia'; if (SG.lihat) $('sgSub').textContent = `milik ${d.nama}${d.halaqah ? ' · Halaqah ' + d.halaqah : ''} · berkunjung`;
   $('sgAkhir').textContent = SG.lihat ? 'Kembali' : 'Batal'; $('sgTip').hidden = SG.lihat; $('sgWaktu').hidden = SG.lihat; { const sk = document.querySelector('#serang .sgskor'), sp = document.querySelector('#serang .sgpas'); if (sk) sk.hidden = SG.lihat; if (sp) sp.style.visibility = SG.lihat ? 'hidden' : '' } perbaruiSG();
   $('load').hidden = true; go('serang'); dock(false); if (window.sfx) sfx('ketuk');
   if (!SG.loop) { SG.loop = 1; requestAnimationFrame(frameSerang) }
@@ -330,7 +330,7 @@ if (scv) {
   scv.addEventListener('pointerup', lepas); scv.addEventListener('pointercancel', e => { pt.delete(e.pointerId); cubit = null; geser = null; tahan.on = false });
   scv.addEventListener('wheel', e => { e.preventDefault(); SG.cam.z = clamp(SG.cam.z * (e.deltaY < 0 ? 1.1 : .9), .35, 1.5) }, { passive: false });
 }
-if ($('sgBack')) $('sgBack').onclick = () => { if (SG.lihat) { SG.on = false; SG.selesai = true; SG.lihat = false; hubReturn(null); if (window.bukaDunia) setTimeout(() => bukaDunia(), 60); return } if (!SG.mulai || SG.selesai) return keluarSerang(); modal('<header>Akhiri serangan?</header><p>Hasil dihitung dari bangunan yang sudah hancur.</p>', [{ t: 'Akhiri sekarang', c: 'b-maroon', f: () => akhiriSerang('mundur') }, { t: 'Lanjut menyerang', c: 'b-soft' }]) };
+if ($('sgBack')) $('sgBack').onclick = () => { if (SG.lihat) { SG.on = false; SG.selesai = true; SG.lihat = false; hubReturn(null); if (window.bukaDunia && SG.asal !== 'hub') setTimeout(() => bukaDunia(), 60); return } if (!SG.mulai || SG.selesai) return keluarSerang(); modal('<header>Akhiri serangan?</header><p>Hasil dihitung dari bangunan yang sudah hancur.</p>', [{ t: 'Akhiri sekarang', c: 'b-maroon', f: () => akhiriSerang('mundur') }, { t: 'Lanjut menyerang', c: 'b-soft' }]) };
 if ($('sgAkhir')) $('sgAkhir').onclick = () => $('sgBack').onclick();
 
 /* ---------- serangan masuk ke desaku ---------- */
