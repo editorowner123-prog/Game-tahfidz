@@ -224,6 +224,7 @@ async function akhiriSerang(alasan) {
   const runtuh = SG.B.filter(b => !b.hidup && b.kind !== 'masjid').sort((a, b) => b.lv - a.lv).slice(0, 3).map(b => b.key);
   let emas = 0;
   if (menang) { emas = 30 * bin; S.gold += emas } else S.pas = Math.max(0, (S.pas || 0) - KALAH_PAS);
+  if (window.tambahMusim) tambahMusim(menang ? 4 + bin * 4 : 2, { bintang: bin });
   delete S.serangJalan; save(); hud(); if (window.sfx) sfx(menang ? 'menang' : 'kalah');
   if (menang && d.n) d.n.lindung = true;
   const kirim = async () => {
