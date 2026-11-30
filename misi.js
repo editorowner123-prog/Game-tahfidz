@@ -219,7 +219,7 @@ function formSwafoto(blob) {
   const url = URL.createObjectURL(blob); let untuk = 'orang tua';
   modal(`<header>Swafoto kebaikan<small>+${MISI_POIN.swafoto} poin</small></header><div class="sf"><img src="${url}" alt="Pratinjau swafoto">
     <div class="ndchips sfseg"><button type="button" class="chip on" data-u="orang tua">Membantu orang tua</button><button type="button" class="chip" data-u="ustadz">Membantu ustadz</button></div>
-    <input id="sfKet" maxlength="80" placeholder="Apa yang kamu kerjakan? Mis. menyapu halaman"><p class="nderr" id="sfErr" role="alert"></p></div>`, [{ t: 'Kirim' }, { t: 'Batal', c: 'b-soft' }]);
+    <input id="sfKet" maxlength="80" placeholder="Apa yang kamu kerjakan? Mis. menyapu halaman"><p class="note sfNote" style="margin:6px 2px 0;padding:0;font-size:12.5px">Foto disimpan 30 hari, lalu dihapus otomatis.</p><p class="nderr" id="sfErr" role="alert"></p></div>`, [{ t: 'Kirim' }, { t: 'Batal', c: 'b-soft' }]);
   $('mc').querySelectorAll('[data-u]').forEach(b => b.onclick = () => { untuk = b.dataset.u; $('mc').querySelectorAll('[data-u]').forEach(x => x.classList.toggle('on', x === b)) });
   const kirim = $('mc').querySelector('.btn');
   kirim.onclick = async () => {
