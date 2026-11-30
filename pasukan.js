@@ -187,7 +187,7 @@ const KULIT = ['#f2cba4', '#e8b88e', '#d9a479'];
 function orang(g, x, y, o) {
   const f = o.arah < 0 ? -1 : 1, ph = o.ph || 0, bk = !!o.bk, pose = o.pose || 'diri', jl = pose === 'jalan', jen = o.jenis;
   const pra = jen === 'prajurit' || jen === 'pemanah', kulit = KULIT[(Math.abs(Math.round((o.x || 0) * 7 + (o.y || 0) * 3))) % 3];
-  const bend = o.bendera || TIERS[S.view].flag, baju = o.baju || (jen === 'prajurit' ? '#4f78b4' : jen === 'pemanah' ? '#4f8f52' : jen === 'tukang' ? '#c99a5e' : jen === 'petani' ? '#e9dcc0' : o.warna || '#fdf8ec');
+  const bend = o.bendera || TIERS[S.view].flag, baju = o.baju || (jen === 'prajurit' ? ((S.koleksi || []).includes('hijau') ? '#3f8a4e' : '#4f78b4') : jen === 'pemanah' ? '#4f8f52' : jen === 'tukang' ? '#c99a5e' : jen === 'petani' ? '#e9dcc0' : o.warna || '#fdf8ec');
   g.save(); g.translate(x, y);
   const sk = o.sk || 1; g.fillStyle = 'rgba(40,60,30,.24)'; g.beginPath(); g.ellipse(0, 0, 6.4 * sk, 2.6 * sk, 0, 0, 7); g.fill();
   g.scale(f * 1.05 * sk, 1.05 * sk);
