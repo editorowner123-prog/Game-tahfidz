@@ -104,6 +104,9 @@ function sholatKeluarMode() {
   else if (CUR === 'duel') $('dBack').onclick();
   else if (CUR === 'garda') $('gBack').onclick();
   else if (CUR === 'rihlah') { try { B = null } catch (e) {} hubReturn(null) }
+  else if (CUR === 'obrolan' && window.tutupObrolan) tutupObrolan();
+  else if (CUR === 'dunia') { if (typeof DUNIA_L !== 'undefined' && DUNIA_L.henti) DUNIA_L.henti(); hubReturn(null) }
+  if (typeof HQ !== 'undefined' && HQ.raid && window.selesaiSerbu) selesaiSerbu(true, true);
   if (typeof NET !== 'undefined' && NET.P && !NET.demo) netSimpanSekarang();
 }
 function sholatTick() {
