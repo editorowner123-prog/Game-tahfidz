@@ -15,7 +15,8 @@ function lawanDemo(n) {
   const r = mulb(97 + n.k * 13 + n.tingkat), t = Math.max(0, Math.min(5, n.tingkat | 0)), js = tierJuz(t), nOwn = Math.max(1, Math.min(5, 1 + Math.floor(n.lv / 3)));
   const st = { tier: t, t: {}, b: {}, pas: Math.min(80, Math.round(n.skor / 25)), latih: Math.min(10, Math.floor(n.lv / 3)) };
   js.slice(0, nOwn).forEach(j => { st.t[j] = { open: 1, own: 1 }; for (let q = 0; q < 4; q++) if (r() < .85) st.b[j + '-' + q] = { lv: 1 + (r() < .45) + (r() < .2), s: 55 + r() * 45, t: Date.now() } });
-  return { ...st, gid: 'demo' + n.k, nama: n.nama, desa: n.desa, lindung: !!n.lindung };
+  const gy = window.URUT_GAYA_G ? URUT_GAYA_G[n.k % 4] : 'jawa', tata = {}; if (r() < .6) tata[t] = { b: { k0: [1, 0], k3: [2, 2], masjid: [1, 1], k1: [2, 1], k2: [2, 0], k4: [0, 0], kolam: [0, 1], lapangan: [0, 2], kebun: [1, 2] } };
+  return { ...st, gaya: gy, tata, gid: 'demo' + n.k, nama: n.nama, desa: n.desa, lindung: !!n.lindung };
 }
 
 /* ---------- daftar desa yang bisa diserang ---------- */
@@ -55,10 +56,11 @@ function kuatLawan(d) {
 function siapkanMedan(d) {
   const t = Math.max(0, Math.min(5, d.tier | 0)), js = tierJuz(t), B = [];
   let berdiri = 0;
+  const TD = window.tataTier ? tataTier(t, d.tata || {}) : null, LD = TD ? TD.lay : LAY0;
   js.forEach((j, k) => {
     if (!(d.t && d.t[j] && d.t[j].own)) return;
-    const [bx, by] = TBLK[k], i0 = BB + bx * BS, j0 = BB + by * BS;
-    PLOT.forEach(([px, py], q) => {
+    const [bx, by] = TD ? TD.b['k' + k] : TBLK[k], i0 = BB + bx * BS, j0 = BB + by * BS, u = TD ? TD.urut(j) : [0, 1, 2, 3];
+    PLOT.forEach((_, q) => { const [px, py] = PLOT[u[q]];
       const key = j + '-' + q, b = d.b && d.b[key]; if (!b || !b.lv) return; berdiri++;
       if (b.rt && b.rt > Date.now()) return; const s = strDari(b); if (s <= 0) return;
       const kind = KINDS[(q + k) % 4], hp = HP_DASAR[kind] * (1 + .45 * (b.lv - 1)) * (.55 + .45 * s / 100);
@@ -66,20 +68,20 @@ function siapkanMedan(d) {
     });
   });
   const ml = 1 + (berdiri >= 6) + (berdiri >= 14) + (berdiri >= 20), mhp = HP_DASAR.masjid * (1 + .3 * (ml - 1));
-  B.push({ key: 'masjid', kind: 'masjid', lv: ml, gi: BB + BS + 1, gj: BB + BS + 1, n: 4, hp: mhp, max: mhp, cd: 0, hidup: true });
+  B.push({ key: 'masjid', kind: 'masjid', lv: ml, gi: BB + LD.m[0] * BS + 1, gj: BB + LD.m[1] * BS + 1, n: 4, hp: mhp, max: mhp, cd: 0, hidup: true });
   const kp = kuatPer(), kd = kuatLawan(d);
   Object.assign(SG, {
-    on: true, d, t, B, U: [], Y: [], fx: [], tx: [], mulai: false, selesai: false, sid: null, waktu: SG_WAKTU,
+    on: true, d, t, lay: LD, gaya: (d.gaya && window.GAYA_ADA && GAYA_ADA(d.gaya)) ? d.gaya : 'jawa', B, U: [], Y: [], fx: [], tx: [], mulai: false, selesai: false, sid: null, waktu: SG_WAKTU,
     sisaTurun: Math.min(S.pas || 0, SG_MAKS), turun: 0, kp, kd, penjaga: Math.min(8, Math.floor((d.pas || 0) / SGK.jagaPer)), jagaKeluar: false,
     zona: B.map(b => [b.gi - 1, b.gj - 1, b.n + 2]), merah: 0, cam: { x: 0, y: 0, z: .8 }, tanah: null, pohon: [], hancur: 0, total: B.length, akhirT: 0,
   });
-  const r = mulb(7 + t); for (let i = -5; i < MM + 5; i++) for (let j = -5; j < MM + 5; j++) if (tileKind(i, j) === 'out' && r() < .45) SG.pohon.push({ i: i + .2 + r() * .6, j: j + .2 + r() * .6, v: Math.floor(r() * 4) });
+  const r = mulb(7 + t); for (let i = -5; i < MM + 5; i++) for (let j = -5; j < MM + 5; j++) if (tileKind(i, j, SG.lay) === 'out' && r() < .45) SG.pohon.push({ i: i + .2 + r() * .6, j: j + .2 + r() * .6, v: Math.floor(r() * 4) });
   SG.pohon = SG.pohon.filter(p => !(p.i > -1 && p.i < MM + 1 && p.j > -1 && p.j < MM + 1));
   SG.tanah = tanahSerang(t);
   // kamera: muat semua bangunan
   let x1 = 1e9, x2 = -1e9, y1 = 1e9, y2 = -1e9;
   for (const b of B) { const pts = [P(b.gi, b.gj), P(b.gi + b.n, b.gj), P(b.gi, b.gj + b.n), P(b.gi + b.n, b.gj + b.n)]; for (const [x, y] of pts) { x1 = Math.min(x1, x); x2 = Math.max(x2, x); y1 = Math.min(y1, y - 140); y2 = Math.max(y2, y) } }
-  resizeSerang(); SG.cam.x = (x1 + x2) / 2; SG.cam.y = (y1 + y2) / 2 + 20; SG.cam.z = clamp(Math.min(SG.W / (x2 - x1 + 160), (SG.H - 190) / (y2 - y1 + 160)), .56, 1.05);
+  resizeSerang(); SG.cam.x = (x1 + x2) / 2; SG.cam.y = (y1 + y2) / 2 + 20; SG.cam.z = clamp(Math.min((SG.W - 24) / (x2 - x1 + 40), (SG.H - 230) / (y2 - y1 + 60)), .4, 1.05);
   $('sgNama').textContent = `${TIERS[t].nm} ${d.desa || 'tanpa nama'}`; $('sgSub').textContent = `milik ${d.nama} · ${SG.penjaga} penjaga · masjid Lv ${ml}`;
   $('sgAkhir').textContent = 'Batal'; $('sgTip').hidden = false; perbaruiSG();
   $('load').hidden = true; go('serang'); dock(false); if (window.sfx) sfx('ketuk');
@@ -94,8 +96,8 @@ function tanahSerang(t) {
   g.fillStyle = C(g2, -.1); g.fillRect(0, 0, c.width, c.height); g.setTransform(gs, 0, 0, gs, ox * gs, oy * gs);
   const dia = (i, j, w, d) => { const a = P(i, j), b = P(i + w, j), e = P(i + w, j + d), f = P(i, j + d); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.lineTo(...e); g.lineTo(...f); g.closePath() };
   const COL = { out: [C(g2, -.08), C(g2, -.11)], grass: [g1, g2], deco: [g1, g2], road: ['#f2e0b8', '#eedaae'], path: ['#f5e7c8', '#f1e1bf'], plaza: ['#f7efe0', '#f2e8d6'] };
-  for (let i = -9; i < MM + 9; i++) for (let j = -9; j < MM + 9; j++) { const col = COL[tileKind(i, j)][(i + j) & 1]; dia(i, j, 1, 1); g.fillStyle = col; g.fill(); g.strokeStyle = col; g.lineWidth = .8; g.stroke() }
-  for (const [bx, by, ty] of DBLK) {
+  for (let i = -9; i < MM + 9; i++) for (let j = -9; j < MM + 9; j++) { const col = COL[tileKind(i, j, SG.lay)][(i + j) & 1]; dia(i, j, 1, 1); g.fillStyle = col; g.fill(); g.strokeStyle = col; g.lineWidth = .8; g.stroke() }
+  for (const [bx, by, ty] of SG.lay.d) {
     const i0 = BB + bx * BS, j0 = BB + by * BS;
     if (ty === 'kolam') { const [cx, cy] = P(i0 + 2.5, j0 + 2.5); g.fillStyle = '#f3e4c0'; g.beginPath(); g.ellipse(cx, cy, 2.35 * 45, 2.35 * 22.6, 0, 0, 7); g.fill(); g.fillStyle = '#86c8e2'; g.beginPath(); g.ellipse(cx, cy, 2.05 * 45, 2.05 * 22.6, 0, 0, 7); g.fill() }
     if (ty === 'kebun') for (let a = 0; a < 4; a++) { dia(i0 + .4 + a * 1.2, j0 + .5, .85, 4.3); g.fillStyle = '#c9a072'; g.fill(); for (let b = 0; b < 6; b++) { const [x, y] = P(i0 + .82 + a * 1.2, j0 + .85 + b * .7); g.fillStyle = '#6ab84a'; g.beginPath(); g.arc(x, y - 3, 5, 0, 7); g.fill() } }
@@ -283,7 +285,8 @@ function gambarSerang(t) {
     if (k === 0) {
       const [x, y] = P(o.gi, o.gj); let s;
       if (!o.hidup) s = spr('ruin', 180, 290, 90, 200, bRuin);
-      else if (o.kind === 'masjid') { s = spr('masjid' + o.lv, 300, 320, 150, 176, gg => bMasjid(gg, o.lv)) }
+      else if (o.kind === 'masjid') { s = window.bMasjidGaya ? spr('masjid' + o.lv + '|' + SG.gaya, 300, 320, 150, 176, gg => bMasjidGaya(gg, o.lv, SG.gaya)) : spr('masjid' + o.lv, 300, 320, 150, 176, gg => bMasjid(gg, o.lv)) }
+      else if (window.gambarBangunanGaya) s = spr(`${o.kind}|${o.lv}|${SG.t}|${o.db}|${SG.gaya}`, 180, 290, 90, 200, gg => { DK = [0, .3, .55, .8][o.db]; const zb = bBase(gg, o.lv); gambarBangunanGaya(gg, o.kind, o.lv, zb, SG.gaya, (+o.key.split('-')[1] || 0) + 1); hiasDepan(gg, o.lv, zb); kotorGaya(gg, o.db, 3) });
       else s = spr(`${o.kind}|${o.lv}|${SG.t}|${o.db}`, 180, 290, 90, 200, gg => { DK = [0, .3, .55, .8][o.db]; const zb = bBase(gg, o.lv); FN[o.kind](gg, o.lv, SG.t, zb); hiasDepan(gg, o.lv, zb) });
       g.save(); if (o.kena > 0) g.translate(Math.sin(t * 80) * 2, 0);
       if (!o.hidup && o.kind === 'masjid') { const [cx, cy] = P(o.gi + 1, o.gj + 1); g.drawImage(s.c, cx - s.ax, cy - s.ay, s.w, s.h); const [ex, ey] = P(o.gi + 2, o.gj + 2); g.drawImage(s.c, ex - s.ax, ey - s.ay, s.w, s.h) }
