@@ -16,7 +16,7 @@ async function klaimMisi(jenis, data, foto) {
   const m = misiHari(); let poin;
   if (misiOnline()) { const r = await netRpc('game_misi_kirim', { p_tipe: NET.P.tipe, p_id: NET.P.id, p_jenis: jenis, p_data: data, p_foto: foto || null }); poin = (r && r.poin) || 0 }
   else poin = m[jenis] < MISI_BATAS[jenis] ? MISI_POIN[jenis] : 0;
-  if (poin > 0) { m[jenis]++; S.poin = (S.poin || 0) + poin; if (window.sfx) sfx('koin') } else if (jenis !== 'tilawah') m[jenis] = Math.max(m[jenis], MISI_BATAS[jenis]);
+  if (poin > 0) { m[jenis]++; S.poin = (S.poin || 0) + poin; if (window.sfx) sfx('koin'); if (window.tambahMusim) tambahMusim(jenis === 'tilawah' ? 30 : jenis === 'swafoto' ? 4 : 10, jenis === 'tilawah' && data && data.juz ? { juz: data.juz } : null) } else if (jenis !== 'tilawah') m[jenis] = Math.max(m[jenis], MISI_BATAS[jenis]);
   save(); if (typeof hud === 'function') hud(); misiBadge();
   return poin;
 }
