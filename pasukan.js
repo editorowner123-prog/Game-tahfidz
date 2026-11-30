@@ -29,7 +29,7 @@ function bukaBarak() {
     <div class="grid2"><div class="stat"><b>${S.pas || 0}</b>jumlah pasukan</div><div class="stat"><b>${angkaPendek(kuatTotal())}</b>kekuatan total</div>
     <div class="stat"><b>${kuatPer().toFixed(1).replace('.0', '')}</b>kekuatan per prajurit</div><div class="stat"><b>${SR_.sisa == null ? 2 : SR_.sisa}/2</b>serangan hari ini</div></div>
     <p class="p">Pasukan bertambah lewat <b>Garda Hafizh</b>: tiap Ghaflah yang dikalahkan menjadi 1 pasukan. Kekuatan naik dengan latihan dan dengan Asrama serta Benteng yang berdiri (+2% per level, sekarang +${bb}%).</p>
-    <div class="row"><button class="btn b-gold" id="bLatih" ${bisa ? '' : 'disabled'}>${COIN}Latih ke Lv ${Math.min(LATIH_MAX, L + 1)} · ${c}</button><button class="btn b-maroon" id="bSerang">Serang desa lain</button></div>
+    <div class="row"><button class="btn b-gold nowrap" id="bLatih" ${bisa ? '' : 'disabled'}>${COIN}Latih Lv ${Math.min(LATIH_MAX, L + 1)} · ${c}</button><button class="btn b-maroon" id="bSerang">Serang desa lain</button></div>
     <p class="note">${alasan}</p>
     <div class="list" style="margin-top:12px"><div class="li"><div><b>Pertahanan desa</b><small>Saat diserang: Menara Jaga memanah, Benteng melontar batu, ${jaga ? `${jaga} penjaga keluar dari masjid` : 'penjaga keluar dari masjid (1 per 8 pasukan)'}. ${ml >= 3 ? `Masjid Lv ${ml} ikut menyerang dengan cahaya.` : `Masjid ikut menyerang mulai Lv 3 (sekarang Lv ${ml}).`}${SR_.lindung ? ' Desamu sedang dilindungi 24 jam setelah diserang.' : ''}</small></div></div></div>
     <p class="note">Kalah dalam serangan atau saat diserang mengurangi 25 pasukan.</p></div>`);
@@ -74,7 +74,7 @@ function ikutPemimpin(f, dt) {
 /* ---------- menyusun warga sesuai keadaan desa ---------- */
 const rp = (i, j) => rotTitik(i, j);
 const arahKe = (o, tx, ty) => { const sx = ((tx - o.x) - (ty - o.y)) * 32, sy = ((tx - o.x) + (ty - o.y)) * 16; o.arah = sx >= 0 ? 1 : -1; o.bk = sy < 0 ? 1 : 0 };
-function blokDeko(ty) { const d = DBLK.find(x => x[2] === ty); if (!d) return null; const i0 = BB + d[0] * BS, j0 = BB + d[1] * BS; return { i0, j0, c: rp(i0 + 2.5, j0 + 2.5) } }
+function blokDeko(ty) { const d = LAY.d.find(x => x[2] === ty); if (!d) return null; const i0 = BB + d[0] * BS, j0 = BB + d[1] * BS; return { i0, j0, c: rp(i0 + 2.5, j0 + 2.5) } }
 function wargaAtur() { WARGA.tanda = ''; WARGA.jalan = []; WARGA.panah = []; wargaSusun(true) }
 function wargaSusun(jalanBaru) {
   if (!terr.length) return;
