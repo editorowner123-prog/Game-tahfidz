@@ -116,7 +116,7 @@ setTimeout(tampil,15000);window.__bhErr=E})();
   <nav class="dock" id="dock">
     <button class="dk" id="dR"><span class="i" style="background:linear-gradient(#f0a070,#d06a5c)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="2"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="#fff"/></svg></span>Rihlah<small>buka wilayah</small></button>
     <button class="dk" id="dD"><span class="i" style="background:linear-gradient(#7db8f0,#4a86d0)"><svg viewBox="0 0 24 24"><path d="M4 4l9 9M20 4l-9 9M6 18l3-3M18 18l-3-3M4 20l3-3M20 20l-3-3" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></span>Duel<small>rebut wilayah</small></button>
-    <button class="dk" id="dG"><span class="i" style="background:linear-gradient(#b18ae0,#7a56c0)"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 2h-4z" fill="#fff"/><rect x="7" y="6" width="10" height="13" rx="3" fill="#fff"/><circle cx="12" cy="12.5" r="3" fill="#ffd84d"/></svg></span>Garda<small>perkuat pasukan</small></button>
+    <button class="dk" id="dG"><span class="i" style="background:linear-gradient(#b18ae0,#7a56c0)"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 2h-4z" fill="#fff"/><rect x="7" y="6" width="10" height="13" rx="3" fill="#fff"/><circle cx="12" cy="12.5" r="3" fill="#ffd84d"/></svg></span>Garda<small>jaga wilayah</small></button>
     <button class="dk" id="dP"><span class="i" style="background:linear-gradient(#8fdc72,#55b447)"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="#fff" stroke-width="2"/></svg></span>Peta<small>semua tingkat</small></button>
   </nav>
 </section>
@@ -149,9 +149,9 @@ setTimeout(tampil,15000);window.__bhErr=E})();
   <div id="gtouch"></div>
   <div class="ghud" id="ghud">
     <div class="gtop">
-      <div style="display:flex;gap:8px;align-items:flex-start"><button class="gback" id="gBack" aria-label="Kembali">←</button><div class="gp hp">Nyawa <span id="gHpT">100</span><div class="mini"><i id="gHp" style="width:100%"></i></div></div></div>
+      <div style="display:flex;gap:8px;align-items:flex-start"><button class="gback" id="gBack" aria-label="Kembali">←</button><div class="gp hp"><span>Nyawa <span id="gHpT">100</span></span><div class="mini"><i id="gHp" style="width:100%"></i></div></div></div>
       <div class="gp" style="text-align:center"><span id="gWv">Gelombang 1/3</span><small id="gWs"></small></div>
-      <div class="gp sc"><span id="gPas">+0</span><small>pasukan</small><div class="stk" id="gStk"><i></i><i></i><i></i></div></div>
+      <div class="gp sc"><span class="gpl"><span id="gPas">+0</span><small>pasukan</small></span><div class="stk" id="gStk"><i></i><i></i><i></i></div></div>
     </div>
     <div class="boss" id="gBoss" hidden>Ghaflah Agung<div class="mini"><i id="gBossI" style="width:100%"></i></div><small id="gBossS"></small></div>
     <div class="cross"></div><div class="vig" id="gVig"></div><div class="flash" id="gFlash"></div>
@@ -197,6 +197,8 @@ setTimeout(tampil,15000);window.__bhErr=E})();
     <button class="gpasang" id="gPasang" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M7.5 9.5L12 14l4.5-4.5M5 17v1.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Pasang di HP sebagai aplikasi</button>
   </div>
 </section>
+<section id="dunia" class="screen" hidden></section>
+<section id="obrolan" class="screen" hidden></section>
 <section class="sheet" id="sheet" aria-label="Info"></section>
 <section class="sheet q" id="qs" aria-label="Soal murajaah"><div class="shead"><div class="t" id="qT"></div><div class="dots" id="qD"></div><button class="x" id="qX" aria-label="Tutup">×</button></div><div class="sb" id="qb"></div></section>
 <div class="modal" id="modal"><div class="mcard" id="mc"></div></div>
@@ -236,6 +238,13 @@ setTimeout(tampil,15000);window.__bhErr=E})();
 <script src="misi.js"></script>
 <script src="pasukan.js"></script>
 <script src="serang.js"></script>
+<script src="gaya.js"></script>
+<script src="tata.js"></script>
+<script src="dunia.js"></script>
+<script src="musim.js"></script>
+<script src="kartu.js"></script>
+<script src="halaqah.js"></script>
+<script src="obrolan.js"></script>
 <script src="suara.js"></script>
 <script>boot()</script>
 </body>
