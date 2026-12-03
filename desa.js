@@ -62,7 +62,7 @@ function aturTetangga() {
   if (!treesAll) return;
   trees = treesAll.filter(t => !TET.list.some(n => t.i > n.i - 1.2 && t.i < n.i + 5.2 && t.j > n.j - 1.2 && t.j < n.j + 5.2));
 }
-function tetanggaKeDaftar(L) { for (const n of TET.list) L.push([n.i + n.j + 4.5, 5, n]) }
+function tetanggaKeDaftar(L) { return; /* 2 Des: desa tetangga tidak lagi digambar di sekeliling desa */ for (const n of TET.list) L.push([n.i + n.j + 4.5, 5, n]) }
 function gambarTetangga(n) { const s = spr(`tet|${n.tingkat}|${n.k % 3}`, 320, 400, 160, 250, g => bTetangga(g, n.tingkat, n.k % 3)); const [x, y] = P(n.i, n.j); blit(s, x, y) }
 function pilTetangga() {
   for (const n of TET.list) {
