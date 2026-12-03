@@ -13,13 +13,23 @@ const TATA_DEF = { k0: [2, 2], k1: [2, 1], k2: [2, 0], k3: [1, 0], k4: [0, 0], k
 const NAMA_BLOK = { kolam: 'Kolam', lapangan: 'Lapangan latihan', kebun: 'Kebun', masjid: 'Alun-alun masjid' };
 
 /* ---------- tata letak per tingkat: blok (3×3) dan urutan petak di tiap wilayah ---------- */
-function tataTier(t, src) {
+/* format lama 3×3 (desa inti; juga dipakai medan serangan untuk tingkat mana pun) */
+function tataTier3(t, src) {
   const d = ((src === undefined ? S.tata : src) || {})[t] || {};
   let b = Object.assign({}, TATA_DEF, d.b || {}); const kunci = Object.values(b).map(v => Array.isArray(v) ? v.join(',') : '');
   if (new Set(kunci).size !== 9 || kunci.some(k => !/^[0-2],[0-2]$/.test(k))) b = { ...TATA_DEF };
   return { b, lay: { m: b.masjid, d: ['kolam', 'lapangan', 'kebun'].map(k => [b[k][0], b[k][1], k]) }, urut: j => { const u = d.p && d.p[j]; return Array.isArray(u) && u.length === 4 && new Set(u).size === 4 && u.every(x => x >= 0 && x < 4) ? u.slice() : [0, 1, 2, 3] } };
 }
-function ubahTata(f) { const t = S.view; S.tata = S.tata || {}; S.tata[t] = S.tata[t] || {}; f(S.tata[t], tataTier(t)); save() }
+/* tingkat 0 = desa inti 3×3 di tengah; tingkat ≥ 1 = satu lingkar di sekelilingnya (luas.js) */
+function tataTier(t, src) {
+  if (t > 0 && window.tataRing) return tataRing(t, src);
+  const TL = tataTier3(t, src); TL.t = t;
+  TL.glob = (k, c) => [c - 1 + TL.b[k][0], c - 1 + TL.b[k][1]];
+  TL.lokal = (bx, by, c) => { const x = bx - c + 1, y = by - c + 1; return x >= 0 && x <= 2 && y >= 0 && y <= 2 ? [x, y] : null };
+  TL.jenis = Object.fromEntries(Object.keys(TL.b).map(k => [k, /^k\d$/.test(k) ? 'juz' : k]));
+  return TL;
+}
+function ubahTata(f, t = S.view) { S.tata = S.tata || {}; S.tata[t] = S.tata[t] || {}; f(S.tata[t], tataTier(t)); save() }
 
 /* ---------- gambar bangunan dari gaya ---------- */
 function spriteGaya(gaya, t, seed = 1) {
@@ -51,9 +61,9 @@ function bMasjidGaya(g, lv, gaya) {
 }
 
 /* ---------- pagar & papan nama tiap wilayah juz ---------- */
-function pagarKeDaftar(L) {
+function pagarKeDaftar(L, lihat) {
   for (const tr of terr) {
-    if (tstate(tr) === 'lock') continue; const i0 = tr.i0, j0 = tr.j0;
+    if (tstate(tr) === 'lock' || (lihat && !lihat(tr))) continue; const i0 = tr.i0, j0 = tr.j0;
     for (let k = 0; k < 5; k++) {
       if (k === 2) continue;
       L.push([i0 + j0 + k + .5, 7, { a: [i0 + k, j0], b: [i0 + k + 1, j0] }]); L.push([i0 + j0 + k + .5, 7, { a: [i0, j0 + k], b: [i0, j0 + k + 1] }]);
@@ -61,8 +71,13 @@ function pagarKeDaftar(L) {
     }
   }
 }
+/* pagar digambar sekali per gaya & arah lalu ditempel (jauh lebih ringan daripada menggambar ulang tiap bingkai) */
 function gambarPagar(o) {
-  const [a1, b1] = o.a, sepI = b1 === o.b[1], gy = gayaSaya(), G = PAGAR_G[gy];
+  const [a1, b1] = o.a, sepI = b1 === o.b[1], gy = gayaSaya(), [x, y] = P(a1, b1);
+  blit(spr(`pagar|${gy}|${sepI ? 1 : 0}`, 100, 70, 50, 40, g => gambarPagarAsli(g, sepI, gy)), x, y);
+}
+function gambarPagarAsli(ctx, sepI, gy) {
+  const a1 = 0, b1 = 0, o = { b: sepI ? [1, 0] : [0, 1] }, G = PAGAR_G[gy];
   if (gy === 'jawa' || gy === 'minang') {
     const tb = gy === 'jawa' ? 1.4 : 2.6; for (const z of gy === 'jawa' ? [3, 7.5] : [2.5, 6]) { if (sepI) box(ctx, a1, b1 - .03, 1, .06, z, tb, G.c); else box(ctx, a1 - .03, b1, .06, 1, z, tb, G.c) }
     box(ctx, a1 - .05, b1 - .05, .1, .1, 0, G.h + 3, G.t); box(ctx, (a1 + o.b[0]) / 2 - .04, (b1 + o.b[1]) / 2 - .04, .08, .08, 0, G.h, G.t);
@@ -70,8 +85,10 @@ function gambarPagar(o) {
   else { box(ctx, a1 - .06, b1, .12, 1, 0, G.h, G.c); box(ctx, a1 - .09, b1 - .02, .18, 1.04, G.h, 2, G.t) }
 }
 function papanJuz(tr, st, x, y) {
+  if (cam.z < .42) { if (cam.z < .26 && !ATUR.on) return; const g = ctx, t = `Juz ${tr.j}`; g.font = "800 11px 'Baloo 2',sans-serif"; const w = g.measureText(t).width + 14, PG = PAPAN_G[gayaSaya()] || PAPAN_G.jawa, rv = st === 'rival';
+    g.fillStyle = rv ? '#2f5a9a' : PG.isi; g.strokeStyle = rv ? '#5a8ad0' : PG.tepi; g.lineWidth = 2; g.beginPath(); g.roundRect(x - w / 2, y - 22, w, 18, 9); g.fill(); g.stroke(); g.fillStyle = rv ? '#fff' : PG.teks; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y - 12.5); PAPAN_R.push({ tr, x0: x - w / 2 - 4, y0: y - 26, x1: x + w / 2 + 4, y1: y }); return }
   const gy = gayaSaya(), rival = st === 'rival', s = clamp(cam.z * 1.3, .72, 1.12), n = tr.plots.filter(p => bget(p.j, p.q) && bget(p.j, p.q).lv).length;
-  const c = rival ? { isi: '#e2eefc', tepi: '#5a8ad0', teks: '#2f5a9a', sub: '#2f5a9a', tiang: '#5a5048' } : PAPAN_G[gy], w = 96 * s, h = 42 * s, angkat = ATUR.seret && ATUR.seret.jenis === 'blok' && ATUR.seret.kunci === 'k' + tr.k, ty = y - 16 * s - h - (angkat ? 8 : 0), g = ctx;
+  const c = rival ? { isi: '#e2eefc', tepi: '#5a8ad0', teks: '#2f5a9a', sub: '#2f5a9a', tiang: '#5a5048' } : PAPAN_G[gy], w = 96 * s, h = 42 * s, angkat = ATUR.seret && ATUR.seret.jenis === 'blok' && ATUR.seret.kunci === 'k' + tr.k && (ATUR.seret.t || 0) === (tr.t || 0), ty = y - 16 * s - h - (angkat ? 8 : 0), g = ctx;
   g.fillStyle = 'rgba(40,30,20,.25)'; g.beginPath(); g.ellipse(x, y, 34 * s, 6 * s, 0, 0, 7); g.fill();
   g.fillStyle = c.tiang; for (const dx of [-30, 30]) g.fillRect(x + dx * s - 2.5 * s, ty + h - 4 * s, 5 * s, y - ty - h + 4 * s);
   if (!rival && gy === 'minang') { g.fillStyle = c.isi; for (const sg of [-1, 1]) { g.beginPath(); g.moveTo(x + sg * (w / 2 - 10 * s), ty + 2 * s); g.quadraticCurveTo(x + sg * (w / 2 + 2 * s), ty - 2 * s, x + sg * (w / 2 + 8 * s), ty - 12 * s); g.lineTo(x + sg * (w / 2 - 2 * s), ty + 6 * s); g.fill() } }
@@ -80,7 +97,7 @@ function papanJuz(tr, st, x, y) {
   g.fillStyle = c.isi; g.strokeStyle = c.tepi; g.lineWidth = 3 * s; g.beginPath(); g.roundRect(x - w / 2, ty, w, h, 7 * s); g.fill(); g.stroke();
   if (!rival && gy === 'andalusia') { g.fillStyle = c.tepi; for (let k = 0; k < 12; k++) { g.fillRect(x - w / 2 + 5 * s + k * 7.4 * s, ty + 4 * s, 3.4 * s, 3.4 * s); g.fillRect(x - w / 2 + 5 * s + k * 7.4 * s, ty + h - 7.4 * s, 3.4 * s, 3.4 * s) } }
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = c.teks; g.font = `800 ${19 * s}px 'Baloo 2',sans-serif`; g.fillText(`Juz ${tr.j}`, x, ty + h * .42);
-  g.fillStyle = c.sub; g.font = `800 ${10 * s}px Nunito,sans-serif`; g.fillText(rival ? 'Rebut lewat Duel' : n < 4 ? `${n}/4 berdiri` : 'Lengkap', x, ty + h * .78);
+  g.fillStyle = c.sub; g.font = `800 ${10 * s}px Nunito,sans-serif`; g.fillText(rival ? (window.TAMU ? 'Belum dikuasai' : 'Rebut lewat Duel') : n < 4 ? `${n}/4 berdiri` : 'Lengkap', x, ty + h * .78);
   PAPAN_R.push({ tr, x0: x - w / 2 - 6, y0: ty - 14 * s, x1: x + w / 2 + 6, y1: y + 4 });
 }
 function kenaPapan(sx, sy) { for (let k = PAPAN_R.length - 1; k >= 0; k--) { const p = PAPAN_R[k]; if (sx >= p.x0 && sx <= p.x1 && sy >= p.y0 && sy <= p.y1) return p.tr } return null }
@@ -129,16 +146,25 @@ function animBangun(p, s, x, y) {
 
 /* ---------- lapisan layar & dunia (dipanggil dari frameHub) ---------- */
 const kotakBlok = (bx, by) => rotKotak(BB + bx * BS, BB + by * BS, 5);
+const pusatBlok = () => (NB - 1) / 2;
+const tierDariBlok = (bx, by) => { const c = pusatBlok(), d = Math.max(Math.abs(bx - c), Math.abs(by - c)); return d <= 1 ? 0 : d - 1 };
+/* blok global (0..NB-1) di bawah titik layar, atau null bila di jalan / luar desa */
 function slotDariLayar(sx, sy) {
   const [wx, wy] = s2w(sx, sy), ti = Math.floor((wx / 32 + wy / 16) / 2), tj = Math.floor((wy / 16 - wx / 32) / 2), [oi, oj] = selAsal(ti, tj), li = oi - BB, lj = oj - BB;
-  if (li < 0 || lj < 0) return null; const bx = Math.floor(li / BS), by = Math.floor(lj / BS); if (bx > 2 || by > 2 || li % BS >= 5 || lj % BS >= 5) return null; return [bx, by];
+  if (li < 0 || lj < 0) return null; const bx = Math.floor(li / BS), by = Math.floor(lj / BS); if (bx >= NB || by >= NB || li % BS >= 5 || lj % BS >= 5) return null; return [bx, by];
 }
 function kunciDiSlot(TL, bx, by) { return Object.keys(TL.b).find(k => TL.b[k][0] === bx && TL.b[k][1] === by) }
-function namaKunci(k) { if (/^k\d$/.test(k)) { const j = tierJuz(S.view)[+k.slice(1)]; return `Juz ${j}` } return NAMA_BLOK[k] || k }
+function kunciDiBlok(t, g) { if (!g) return null; const TL = tataTier(t), l = TL.lokal(g[0], g[1], pusatBlok()); return l ? kunciDiSlot(TL, ...l) : null }
+function namaKunci(k, t = S.view) {
+  if (/^k\d$/.test(k)) return `Juz ${tierJuz(t)[+k.slice(1)]}`;
+  if (NAMA_BLOK[k]) return NAMA_BLOK[k];
+  const TL = tataTier(t), jn = TL.jenis && TL.jenis[k], m = typeof lmInfo === 'function' && lmInfo(jn);
+  return m ? m.nm : (typeof NAMA_SCEN !== 'undefined' && NAMA_SCEN[jn]) || k;
+}
 function tataDunia() {
   const sr = ATUR.seret; if (!ATUR.on || !sr) return;
   const dia = (i, j, n, f, s) => { poly(ctx, [P(i, j), P(i + n, j), P(i + n, j + n), P(i, j + n)], f); ctx.strokeStyle = s; ctx.lineWidth = 3 / cam.z; ctx.stroke() };
-  if (sr.jenis === 'blok') { const [ai, aj] = kotakBlok(...sr.asal); dia(ai - .2, aj - .2, 5.4, 'rgba(255,255,255,.2)', 'rgba(255,255,255,.9)'); if (sr.tuju && (sr.tuju[0] !== sr.asal[0] || sr.tuju[1] !== sr.asal[1])) { const [ti, tj] = kotakBlok(...sr.tuju); dia(ti - .2, tj - .2, 5.4, 'rgba(90,200,90,.32)', '#4fd06a') } }
+  if (sr.jenis === 'blok') { const [ai, aj] = kotakBlok(...sr.asal); dia(ai - .2, aj - .2, 5.4, 'rgba(255,255,255,.2)', 'rgba(255,255,255,.9)'); if (sr.tuju && (sr.tuju[0] !== sr.asal[0] || sr.tuju[1] !== sr.asal[1])) { const [ti, tj] = kotakBlok(...sr.tuju), ok = tierDariBlok(...sr.tuju) === sr.t; dia(ti - .2, tj - .2, 5.4, ok ? 'rgba(90,200,90,.32)' : 'rgba(220,80,80,.3)', ok ? '#4fd06a' : '#e05a5a') } }
   else { const p = sr.p, q = sr.tujuP; if (q && q !== p) dia(q.gi - .1, q.gj - .1, 2.2, 'rgba(90,200,90,.35)', '#4fd06a'); dia(p.gi - .1, p.gj - .1, 2.2, 'rgba(255,255,255,.2)', 'rgba(255,255,255,.9)');
     const [wx, wy] = s2w(sr.x, sr.y), s = plotSprite(p, 'own'); ctx.globalAlpha = .82; blit(s, wx - sr.dx, wy - sr.dy - 8); ctx.globalAlpha = 1 }
 }
@@ -148,7 +174,7 @@ function tataLayar() {
   ANIM_PIL = [];
   const sr = ATUR.seret; if (!ATUR.on || !sr) return;
   let teks = null, ok = true;
-  if (sr.jenis === 'blok' && sr.tuju && (sr.tuju[0] !== sr.asal[0] || sr.tuju[1] !== sr.asal[1])) { const k2 = kunciDiSlot(tataTier(S.view), ...sr.tuju); teks = `Tukar dengan ${namaKunci(k2)}` }
+  if (sr.jenis === 'blok' && sr.tuju && (sr.tuju[0] !== sr.asal[0] || sr.tuju[1] !== sr.asal[1])) { if (tierDariBlok(...sr.tuju) !== sr.t) { teks = `Hanya di lingkar ${TIERS[sr.t].nm.toLowerCase()}`; ok = false } else { const k2 = kunciDiBlok(sr.t, sr.tuju); teks = k2 ? `Tukar dengan ${namaKunci(k2, sr.t)}` : null } }
   else if (sr.jenis === 'plot' && sr.tujuP && sr.tujuP !== sr.p) teks = 'Tukar tempat bangunan';
   else if (sr.jenis === 'plot' && sr.keluar) { teks = 'Tetap di dalam komplek juz ini'; ok = false }
   if (!teks) return; ctx.font = "800 14px 'Baloo 2',sans-serif"; const w = ctx.measureText(teks).width + 28, x = clamp(sr.x, w / 2 + 6, W - w / 2 - 6), y = sr.y - 70;
@@ -157,21 +183,21 @@ function tataLayar() {
 
 /* ---------- mode atur tata letak ---------- */
 function aturMulai() {
-  if (CUR !== 'hub') return; closeSheet(); ATUR.on = true; dock(false);
+  if (CUR !== 'hub' || window.TAMU) return; closeSheet(); ATUR.on = true; dock(false);
   let bar = $('aturBar'); if (!bar) { bar = document.createElement('div'); bar.id = 'aturBar'; document.body.appendChild(bar) }
-  bar.innerHTML = `<p><b>Atur tata letak</b>Seret bangunan untuk bertukar tempat di dalam kompleknya. Seret papan nama juz, masjid, kolam, lapangan, atau kebun untuk menukar letak komplek.</p><div class="row"><button class="btn b-maroon" id="atSel">Selesai</button><button class="btn b-soft" id="atAwal">Tata letak awal</button></div>`;
-  bar.hidden = false; $('atSel').onclick = aturSelesai; $('atAwal').onclick = () => { if (S.tata) delete S.tata[S.view]; save(); layoutHub(); toast('Kembali ke tata letak awal.') };
-  const [cx, cy] = P(MM / 2, MM / 2, 30); camT = { x: cx, y: cy, z: clamp(Math.min(W / 1500, (H - 170) / 900), .4, .8) };
+  bar.innerHTML = `<p><b>Atur tata letak</b>Seret bangunan untuk bertukar tempat di dalam kompleknya. Seret papan nama juz, masjid, kolam, bangunan khas, sawah, atau kampung untuk menukar letaknya di lingkar yang sama.</p><div class="row"><button class="btn b-maroon" id="atSel">Selesai</button><button class="btn b-soft" id="atAwal">Tata letak awal</button></div>`;
+  bar.hidden = false; $('atSel').onclick = aturSelesai; $('atAwal').onclick = () => { delete S.tata; save(); layoutHub(); toast('Kembali ke tata letak awal.') };
+  const [cx, cy] = P(MM / 2, MM / 2, 30); camT = { x: cx, y: cy, z: clamp(Math.min(W / (MM * 64 + 160), (H - 170) / (MM * 32 + 260)), typeof ZMIN !== 'undefined' ? ZMIN : .4, .8) };
 }
 function aturSelesai() { ATUR.on = false; ATUR.seret = null; const bar = $('aturBar'); if (bar) bar.hidden = true; if (CUR === 'hub') { dock(true); toast('Tata letak disimpan.') } }
 function aturPilih(sx, sy) {
-  const TL = tataTier(S.view), tr = kenaPapan(sx, sy); if (tr) return { jenis: 'blok', asal: TL.b['k' + tr.k], kunci: 'k' + tr.k };
+  const tr = kenaPapan(sx, sy); if (tr) return { jenis: 'blok', t: tr.t || 0, asal: [tr.bx, tr.by], kunci: 'k' + tr.k };
   const [wx, wy] = s2w(sx, sy), cand = [];
   for (const p of plots) if (owned(p.j)) cand.push([p.gi + p.gj + 2, p, plotSprite(p, 'own'), P(p.gi, p.gj)]);
   cand.push([masjid.gi + masjid.gj + 4, 'masjid', sprMasjid(mLv()), P(masjid.gi, masjid.gj)]);
   cand.sort((a, b) => b[0] - a[0]);
-  for (const [, o, s, [x, y]] of cand) if (kenaPiksel(s, x, y, wx, wy)) { if (o === 'masjid') return { jenis: 'blok', asal: TL.b.masjid, kunci: 'masjid' }; return { jenis: 'plot', p: o, dx: wx - x, dy: wy - y } }
-  const sl = slotDariLayar(sx, sy); if (sl) { const k = kunciDiSlot(TL, ...sl); if (k && NAMA_BLOK[k]) return { jenis: 'blok', asal: sl, kunci: k } }
+  for (const [, o, s, [x, y]] of cand) if (kenaPiksel(s, x, y, wx, wy)) { if (o === 'masjid') return { jenis: 'blok', t: 0, asal: [LAY.m[0], LAY.m[1]], kunci: 'masjid' }; return { jenis: 'plot', p: o, dx: wx - x, dy: wy - y } }
+  const sl = slotDariLayar(sx, sy); if (sl) { const t = tierDariBlok(...sl), k = kunciDiBlok(t, sl); if (k && !/^k\d$/.test(k)) return { jenis: 'blok', t, asal: sl, kunci: k } }
   return null;
 }
 function aturGerak() {
@@ -183,14 +209,15 @@ function aturGerak() {
 }
 function aturLepas() {
   const sr = ATUR.seret; ATUR.seret = null; if (!sr) return;
-  if (sr.jenis === 'blok') { if (!sr.tuju || (sr.tuju[0] === sr.asal[0] && sr.tuju[1] === sr.asal[1])) return; const TL = tataTier(S.view), k2 = kunciDiSlot(TL, ...sr.tuju); if (!k2) return;
-    ubahTata(d => { const b = Object.assign({}, TL.b); [b[sr.kunci], b[k2]] = [b[k2], b[sr.kunci]]; d.b = b }); layoutHub(); toast(`${namaKunci(sr.kunci)} bertukar tempat dengan ${namaKunci(k2)}.`); if (window.sfx) sfx('bangun'); return }
+  if (sr.jenis === 'blok') { if (!sr.tuju || (sr.tuju[0] === sr.asal[0] && sr.tuju[1] === sr.asal[1])) return; if (tierDariBlok(...sr.tuju) !== sr.t) { toast(`Hanya bisa ditukar di lingkar ${TIERS[sr.t].nm.toLowerCase()}.`); return }
+    const TL = tataTier(sr.t), k2 = kunciDiBlok(sr.t, sr.tuju); if (!k2) return;
+    ubahTata(d => { const b = Object.assign({}, TL.b); [b[sr.kunci], b[k2]] = [b[k2], b[sr.kunci]]; d.b = b }, sr.t); layoutHub(); toast(`${namaKunci(sr.kunci, sr.t)} bertukar tempat dengan ${namaKunci(k2, sr.t)}.`); if (window.sfx) sfx('bangun'); return }
   const p = sr.p, q = sr.tujuP; if (!q || q === p) { if (sr.keluar) toast('Bangunan juz tetap di dalam kompleknya.'); return }
-  ubahTata((d, TL) => { const u = TL.urut(p.j); [u[p.q], u[q.q]] = [u[q.q], u[p.q]]; d.p = d.p || {}; d.p[p.j] = u }); layoutHub(); if (window.sfx) sfx('ketuk');
+  ubahTata((d, TL) => { const u = TL.urut(p.j); [u[p.q], u[q.q]] = [u[q.q], u[p.q]]; d.p = d.p || {}; d.p[p.j] = u }, p.t || 0); layoutHub(); if (window.sfx) sfx('ketuk');
   const np = plots.find(x => x.j === p.j && x.q === p.q); if (np) { np.pop = T; const [bx, by] = P(np.gi + 1, np.gj + 2); burst(bx, by, 10, ['#e8dcc4', '#d9c4a0'], 60, 30, .8, 4) }
 }
 addEventListener('pointerdown', e => {
-  if (!ATUR.on || CUR !== 'hub' || e.target !== cv || ATUR.seret) return; const h = aturPilih(e.clientX, e.clientY); if (!h) return;
+  if (!ATUR.on || CUR !== 'hub' || e.target !== cv || ATUR.seret || window.TAMU) return; const h = aturPilih(e.clientX, e.clientY); if (!h) return;
   e.stopImmediatePropagation(); try { cv.setPointerCapture(e.pointerId) } catch (er) { } ATUR.seret = { ...h, id: e.pointerId, x: e.clientX, y: e.clientY }; aturGerak();
 }, true);
 addEventListener('pointermove', e => { const sr = ATUR.seret; if (!sr || e.pointerId !== sr.id) return; e.stopImmediatePropagation(); sr.x = e.clientX; sr.y = e.clientY; aturGerak() }, true);
@@ -203,7 +230,7 @@ function htmlGayaPeta() {
   return `<div class="gyBox"><b>Gaya desa</b><small>Berlaku di semua tingkat dan terlihat saat desamu diserang.</small><div class="gayaG">${URUT_GAYA.map(k => `<button class="gayaK${k === g ? ' on' : ''}" data-gy="${k}">${ikonGaya(k)}<b>${GAYA[k].nama}</b></button>`).join('')}</div><button class="btn b-soft" id="pAtur" style="width:100%;margin-top:8px">Atur tata letak</button></div>`;
 }
 function ikatGayaPeta() {
-  const sh = $('sheet'); sh.querySelectorAll('[data-gy]').forEach(b => b.onclick = () => { S.gaya = b.dataset.gy; save(); SPR.clear(); sh.querySelectorAll('[data-gy]').forEach(x => x.classList.toggle('on', x === b)); toast(`Gaya ${GAYA[S.gaya].nama}: ${GAYA[S.gaya].sub.toLowerCase()}.`); if (window.sfx) sfx('ketuk') });
+  const sh = $('sheet'); sh.querySelectorAll('[data-gy]').forEach(b => b.onclick = () => { S.gaya = b.dataset.gy; save(); SPR.clear(); if (CUR === 'hub') layoutHub(); sh.querySelectorAll('[data-gy]').forEach(x => x.classList.toggle('on', x === b)); toast(`Gaya ${GAYA[S.gaya].nama}: ${GAYA[S.gaya].sub.toLowerCase()}.`); if (window.sfx) sfx('ketuk') });
   if ($('pAtur')) $('pAtur').onclick = aturMulai;
 }
 (() => {
