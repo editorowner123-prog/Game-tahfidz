@@ -83,6 +83,7 @@ async function selesaiSerbu(batal, diam) {
   modal(`<header>${hasil.selesai ? 'Ghaflah Raksasa kalah!' : 'Serangan berjamaah selesai'}</header><div class="raidHasil">${ghaflahSVG(80)}</div><div class="big">−${R.dmg}</div><p>Kamu benar ${R.ok} dari ${R.n} soal${R.n < R.qs.length ? ' (berhenti di tengah)' : ''}. Sisa nyawa Ghaflah: <b>${hasil.hp}/${hasil.hp_maks}</b>.${hasil.selesai ? ' Semua anggota halaqah bisa mengambil hadiah pekan ini.' : ''}</p>`, [{ t: 'Kembali ke halaqah', f: () => { dock(true); bukaHalaqah() } }]);
 }
 async function cekBantuanMasuk() {
+  if (window.TAMU) return;
   if (!hqOnline() || typeof S === 'undefined' || CUR !== 'hub') return;
   try { const L = await netRpc('game_bantuan_masuk', { p_tipe: NET.P.tipe, p_id: NET.P.id }); if (!L || !L.length) return; const n = L.reduce((s, x) => s + (x.jumlah || 0), 0); S.pas = (S.pas || 0) + n; save(); hud('pasP'); toast(`Bala bantuan tiba: +${n} pasukan dari ${[...new Set(L.map(x => x.nama))].join(', ')}.`) } catch (e) { }
 }
