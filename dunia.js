@@ -5,7 +5,7 @@ function jalurHalus(pts) { const p = new Path2D(), n = pts.length, mid = (a, b) 
 function catmull(cp, per = 12) { const o = []; for (let i = 0; i < cp.length - 1; i++) { const p0 = cp[Math.max(0, i - 1)], p1 = cp[i], p2 = cp[i + 1], p3 = cp[Math.min(cp.length - 1, i + 2)]; for (let k = 0; k < per; k++) { const t = k / per, t2 = t * t, t3 = t2 * t, f = q => .5 * (2 * p1[q] + (-p0[q] + p2[q]) * t + (2 * p0[q] - 5 * p1[q] + 4 * p2[q] - p3[q]) * t2 + (-p0[q] + 3 * p1[q] - 3 * p2[q] + p3[q]) * t3); o.push([f(0), f(1)]) } } o.push(cp[cp.length - 1]); return o }
 function bangunDuniaG(kunci, daftar) {
   const kc = kunci + '|' + daftar.map(d => d.gid).join(','); if (DUNIA[kc]) return DUNIA[kc];
-  const { WW, WH } = DUNIA, r = mulb(kunci === 'P' ? 1207 : kunci === 'U' ? 733 : 311), cx = WW / 2, cy = WH / 2 + 20, rx = 1430, ry = 1000;
+  const { WW, WH } = DUNIA, r = mulb(kunci === 'P' ? 1207 : kunci === 'U' ? 733 : kunci === 'Z' ? 557 : 311), cx = WW / 2, cy = WH / 2 + 20, rx = 1430, ry = 1000;
   const fs = [r() * 6.28, r() * 6.28, r() * 6.28, r() * 6.28], tTeluk = r() * 6.28, tR = r() * 6.28;
   const Rf = t => { const d = Math.atan2(Math.sin(t - tTeluk), Math.cos(t - tTeluk)); return 1 + .07 * Math.sin(2 * t + fs[0]) + .055 * Math.sin(3 * t + fs[1]) + .03 * Math.sin(5 * t + fs[2]) + .014 * Math.sin(9 * t + fs[3]) - .13 * Math.exp(-((d / .2) ** 2)) };
   const polar = (x, y) => { const u = (x - cx) / rx, v = (y - cy) / ry; return [Math.atan2(v, u), Math.hypot(u, v)] };
@@ -34,7 +34,7 @@ function bangunDuniaG(kunci, daftar) {
   const dekatSungai = (x, y, m) => titikSungai.some(([a, b]) => Math.abs(a - x) < m && Math.abs(b - y) < m && Math.hypot(a - x, b - y) < m);
   // desa: slot berjauhan, jumlahnya mengikuti banyak pemain
   const N = Math.max(15, daftar.length); let calon = [];
-  for (const jarak of [500, 460, 420, 380, 340, 300, 270, 240, 210]) { calon = []; const rr = mulb(kunci === 'P' ? 77 : 41); for (let k = 0; k < 14000 && calon.length < N; k++) { const x = rr() * WW, y = rr() * WH; if (!dalam(x, y, .12) || dekatGunung(x, y, 95) || dekatSungai(x, y, 60) || Math.hypot(x - lx, y - ly) < 240) continue; if (calon.every(p => Math.hypot(p.x - x, p.y - y) > jarak)) calon.push({ x, y }) } if (calon.length >= N) break }
+  for (const jarak of [500, 460, 420, 380, 340, 300, 270, 240, 210]) { calon = []; const rr = mulb(kunci === 'P' ? 77 : kunci === 'Z' ? 63 : 41); for (let k = 0; k < 14000 && calon.length < N; k++) { const x = rr() * WW, y = rr() * WH; if (!dalam(x, y, .12) || dekatGunung(x, y, 95) || dekatSungai(x, y, 60) || Math.hypot(x - lx, y - ly) < 240) continue; if (calon.every(p => Math.hypot(p.x - x, p.y - y) > jarak)) calon.push({ x, y }) } if (calon.length >= N) break }
   calon.forEach(p => p.a = Math.atan2((p.y - cy) / ry, (p.x - cx) / rx)); calon.sort((p, q) => p.a - q.a);
   const urutD = daftar.slice().sort((p, q) => String(p.hid || '~').localeCompare(String(q.hid || '~')) || (+p.gid || 0) - (+q.gid || 0) || String(p.gid).localeCompare(String(q.gid)));
   const langkah = calon.length / Math.max(1, urutD.length), desa = urutD.map((d, k) => ({ ...d, ...calon[Math.floor(k * langkah) % calon.length] }));
@@ -155,18 +155,28 @@ async function muatDunia(pilih) {
 function bukaDunia(pilih) {
   if (CUR === 'serang' || (window.ATUR && ATUR.on)) return; closeSheet();
   if (!SCREENS.includes('dunia')) SCREENS.push('dunia');
-  const sc = $('dunia'), asatidz = NET.P && NET.P.tipe === 'asatidz', pl = pilih || DUNIA_L.pilih || 'saya'; DUNIA_L.pilih = pl;
-  sc.innerHTML = `<div class="dnBar"><button class="back" id="dnX" aria-label="Kembali">←</button><div class="dnT"><b>Peta dunia</b><small id="dnSub">Memuat…</small></div>${asatidz ? `<div class="dnSeg"><button data-dn="saya" class="${pl === 'saya' ? 'on' : ''}">Asatidz</button><button data-dn="L" class="${pl === 'L' ? 'on' : ''}">Putra</button><button data-dn="P" class="${pl === 'P' ? 'on' : ''}">Putri</button></div>` : ''}</div>
+  const sc = $('dunia'), pl = pilih || DUNIA_L.pilih || 'saya'; DUNIA_L.pilih = pl;
+  sc.innerHTML = `<div class="dnBar"><button class="back" id="dnX" aria-label="Kembali">←</button><div class="dnT"><b>Peta dunia</b><small id="dnSub">Memuat…</small></div><div class="dnSeg" id="dnSeg" hidden></div></div>
     <canvas id="dnCv"></canvas><div class="dnInfo"><span id="dnKabut"></span><span id="dnSkala"></span></div>
     <div class="dnKtl"><button id="dnPlus" aria-label="Perbesar">+</button><button id="dnMin" aria-label="Perkecil">−</button><button id="dnSaya" aria-label="Ke desaku" class="kecil">Desa<br>ku</button></div><canvas class="dnMini" id="dnMini" aria-label="Peta kecil"></canvas>
     <div class="dnTunggu" id="dnTunggu">Melukis pulau…</div>`;
   go('dunia'); dock(false);
-  sc.querySelectorAll('[data-dn]').forEach(b => b.onclick = () => { DUNIA_L.henti && DUNIA_L.henti(); bukaDunia(b.dataset.dn) });
   $('dnX').onclick = () => { DUNIA_L.henti && DUNIA_L.henti(); hubReturn(null) };
-  muatDunia(pl).then(d => jalankanDunia(d, pl)).catch(e => { $('dnTunggu').textContent = 'Peta dunia belum bisa dimuat. ' + (window.netErr ? netErr(e) : '') });
+  muatDunia(pl).then(d => { tabDunia(d, pl); jalankanDunia(d, pl) }).catch(e => { $('dnTunggu').textContent = 'Peta dunia belum bisa dimuat. ' + (window.netErr ? netErr(e) : '') });
+}
+/* tab dunia dari server (dipisah: santri putra / santri putri / ustadz / ustadzah) */
+const KUNCI_DUNIA = { SL: 'L', SP: 'P', AL: 'U', AP: 'Z' }, LABEL_DUNIA = { SL: 'Putra', SP: 'Putri', AL: 'Ustadz', AP: 'Ustadzah' };
+function tabDunia(d, pl) {
+  const seg = $('dnSeg'); if (!seg) return; let P = d.pilihan;
+  if (!P && NET.P && NET.P.tipe === 'asatidz') P = [{ w: 'saya', nama: 'Asatidz' }, { w: 'L', nama: 'Putra' }, { w: 'P', nama: 'Putri' }]; // server lama
+  if (!P || P.length < 2) { seg.hidden = true; return }
+  const aktif = d.dunia || pl;
+  seg.innerHTML = P.map((x, i) => `<button data-dn="${i === 0 && x.sendiri !== false && d.pilihan ? 'saya' : x.w}" class="${(x.w === aktif || (pl === 'saya' && i === 0)) ? 'on' : ''}">${LABEL_DUNIA[x.w] || x.nama}</button>`).join('');
+  seg.hidden = false;
+  seg.querySelectorAll('[data-dn]').forEach(b => b.onclick = () => { DUNIA_L.henti && DUNIA_L.henti(); bukaDunia(b.dataset.dn) });
 }
 function jalankanDunia(data, pl) {
-  const cv = $('dnCv'), g = cv.getContext('2d'), mini = $('dnMini'), mg = mini.getContext('2d'), { WW, WH } = DUNIA, lihat = !!data.lihat, kunci = pl === 'saya' ? (NET.P && NET.P.tipe === 'asatidz' ? 'U' : 'L') : pl;
+  const cv = $('dnCv'), g = cv.getContext('2d'), mini = $('dnMini'), mg = mini.getContext('2d'), { WW, WH } = DUNIA, lihat = !!data.lihat, kunci = KUNCI_DUNIA[data.dunia] || (pl === 'saya' ? (NET.P && NET.P.tipe === 'asatidz' ? 'U' : 'L') : pl);
   const D = bangunDuniaG(kunci, data.desa || []); let ov = D.ov, awan = [], AW = [0, 1, 2].map(awanSprite), cam = { x: WW / 2, y: WH / 2, z: .4 }, W = 0, Hh = 0, dpr = 1, raf = 0, mati = false, nF = 0;
   const saya = D.desa.find(d => d.saya) || D.desa[0];
   if (!ov) { ov = document.createElement('canvas'); ov.width = WW * .25; ov.height = WH * .25; const og = ov.getContext('2d'); og.scale(.25, .25); lukisDunia(D, og, 0, 0, WW, WH, .25); D.ov = ov }
@@ -175,7 +185,7 @@ function jalankanDunia(data, pl) {
   const SNG = ['Desa', 'Kec.', 'Kab.', 'Prov.', 'Negara', 'Benua'], tk = d => clamp(d.tingkat | 0, 0, 5), namaT = d => `${SNG[tk(d)]} ${d.desa || 'tanpa nama'}`;
   if (kabut) { const rr = mulb(9); for (let y = -80; y < WH + 140; y += 150) for (let x = -100; x < WW + 140; x += 190) { const jx = x + (rr() - .5) * 90, jy = y + (rr() - .5) * 70, t = buka.length ? Math.min(...buka.map(([a, b, R]) => Math.hypot(a - jx, (b - jy) * 1.15) - R)) : 999; if (t < -70) continue; awan.push({ x: jx, y: jy, s: .95 + rr() * .6, v: Math.floor(rr() * 3), f: rr() * 6.28, a: clamp((t + 70) / 170, .2, 1) }) } }
   const km = document.createElement('canvas'); km.width = 180; km.height = 130; { const kg = km.getContext('2d'); if (kabut) { kg.fillStyle = 'rgba(244,246,250,.9)'; kg.fillRect(0, 0, 180, 130); kg.globalCompositeOperation = 'destination-out'; for (const [a, b, R] of buka) { const x = a / WW * 180, y = b / WH * 130, r2 = R / WW * 180, gr = kg.createRadialGradient(x, y, r2 * .6, x, y, r2); gr.addColorStop(0, '#000'); gr.addColorStop(1, 'rgba(0,0,0,0)'); kg.fillStyle = gr; kg.beginPath(); kg.arc(x, y, r2, 0, 7); kg.fill() } } }
-  $('dnTunggu').remove(); $('dnSub').textContent = lihat ? `Dunia santri ${pl === 'P' ? 'putri' : 'putra'} · hanya melihat` : `${D.desa.length} pemain${data.halaqah ? ' · Halaqah ' + data.halaqah : ''}`;
+  $('dnTunggu').remove(); $('dnSub').textContent = lihat ? `Dunia ${(data.nama_dunia || ('santri ' + (pl === 'P' ? 'putri' : 'putra'))).toLowerCase()} · hanya melihat` : `${data.nama_dunia ? data.nama_dunia + ' · ' : ''}${D.desa.length} pemain${data.halaqah ? ' · Halaqah ' + data.halaqah : ''}`; if (data.pesan) toast(data.pesan);
   { const n = [0, 0, 0, 0, 0, 0]; for (const d of D.desa) n[tk(d)]++; $('dnKabut').textContent = n.map((v, i) => v ? `${SNG[i]} ${v}` : '').filter(Boolean).join(' · ') }
   const LV = [.25, .5, 1, 2], TILE = 512;
   const ukur = () => { const r = cv.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = r.width; Hh = r.height; cv.width = W * dpr; cv.height = Hh * dpr; const mr = mini.getBoundingClientRect(); mini.width = mr.width * dpr; mini.height = mr.height * dpr };
@@ -235,7 +245,9 @@ async function kunjungiDesaLain(d) {
   $('loadS').textContent = 'Berjalan ke desa ' + (d.desa || '') + '…'; $('load').hidden = false;
   try {
     const x = (NET.demo || !NET.P || String(d.gid).startsWith('demo')) ? lawanDemo({ k: +String(d.gid).replace(/\D/g, '') || 0, tingkat: d.tingkat | 0, lv: d.lv, skor: d.skor, nama: d.nama, desa: d.desa }) : await netRpc('game_desa_lihat', { p_tipe: NET.P.tipe, p_id: NET.P.id, p_gid: d.gid });
-    DUNIA_L.henti && DUNIA_L.henti(); siapkanMedan({ ...x, gaya: x.gaya || d.gaya, nama: x.nama || d.nama, desa: x.desa || d.desa, halaqah: x.halaqah || d.halaqah, lihat: true, asal: d.asal, n: d });
+    DUNIA_L.henti && DUNIA_L.henti(); $('load').hidden = true; const v = { ...x, gaya: x.gaya || d.gaya, nama: x.nama || d.nama, desa: x.desa || d.desa, halaqah: x.halaqah || d.halaqah };
+    if (String(d.gid).startsWith('demo') || NET.demo) lengkapiTamuDemo(v);
+    if (window.tamuMulai) tamuMulai(v, d.asal || 'dunia'); else siapkanMedan({ ...v, lihat: true, asal: d.asal, n: d });
   } catch (e) { $('load').hidden = true; toast(window.netErr ? netErr(e) : 'Desa belum bisa dikunjungi.') }
 }
 (() => {
