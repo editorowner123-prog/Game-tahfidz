@@ -1,4 +1,5 @@
 /* ===== serang.js — menyerang desa lain ala COC, serangan masuk, bangunan runtuh ===== */
+const M3 = BB * 2 + BS * 3 - 1; // medan serangan selalu 3×3 blok (tingkat lawan saat ini)
 const SERANG = window.SERANG = { sisa: 2, lindung: false, ts: 0 };
 const SG_WAKTU = 90, SG_MAKS = 40, SG_MIN = 10, RUNTUH_MENIT = 30, KALAH_PAS = 25;
 const SG = { on: false };
@@ -22,12 +23,13 @@ function lawanDemo(n) {
 /* ---------- daftar desa yang bisa diserang ---------- */
 function bukaDaftarSerang() {
   sel = null; const L = (window.TET && TET.list) || [];
-  const rows = L.map((n, k) => `<div class="li"><div><b>${esc(TIERS[n.tingkat].nm + ' ' + (n.desa || 'tanpa nama'))}</b><small>${esc(n.nama)} · Lv ${n.lv} · ${n.bangunan} bangunan</small></div>${n.lindung ? '<span class="tag">Dilindungi</span>' : `<button class="btn b-maroon" data-sk="${k}">Serang</button>`}</div>`).join('');
+  const rows = L.map((n, k) => `<div class="li"><div><b>${esc(TIERS[n.tingkat].nm + ' ' + (n.desa || 'tanpa nama'))}</b><small>${esc(n.nama)} · Lv ${n.lv} · ${n.bangunan} bangunan</small></div><div class="row" style="flex:none;gap:6px"><button class="btn b-soft" data-lk="${k}">Kunjungi</button>${n.lindung ? '<span class="tag">Dilindungi</span>' : `<button class="btn b-maroon" data-sk="${k}">Serang</button>`}</div></div>`).join('');
   sheet(head('Serang desa lain', `Jatah hari ini ${SERANG.sisa}/2 · ${S.pas || 0} pasukan · ⚔ ${angkaPendek(kuatTotal())}`) + `<div class="sb">
     <p class="p">Hancurkan minimal <b>50%</b> bangunan atau <b>masjid</b> desa lawan untuk menang. Menang: <b>+30 emas per bintang</b>, dan bangunan yang kamu hancurkan runtuh sementara di desa lawan. Kalah: pasukanmu berkurang <b>${KALAH_PAS}</b>.</p>
     <div class="list">${rows || '<p class="note">Belum ada desa lain di sekitarmu.</p>'}</div>
-    <p class="note">Desa yang baru kalah diserang dilindungi 24 jam. Santri melawan santri, ustadz melawan ustadz.</p></div>`);
+    <p class="note">Desa yang baru kalah diserang dilindungi 24 jam. Lawan selalu dari kelompokmu sendiri: santri putra, santri putri, ustadz, atau ustadzah. Desa lain juga bisa dilihat di Peta dunia.</p></div>`);
   $('sheet').querySelectorAll('[data-sk]').forEach(b => b.onclick = () => mulaiIntai(L[+b.dataset.sk]));
+  $('sheet').querySelectorAll('[data-lk]').forEach(b => b.onclick = () => { closeSheet(); if (window.kunjungiDesaLain) kunjungiDesaLain({ ...L[+b.dataset.lk], asal: 'hub' }) });
 }
 async function mulaiIntai(n) {
   if (!n) return;
@@ -56,7 +58,7 @@ function kuatLawan(d) {
 function siapkanMedan(d) {
   const t = Math.max(0, Math.min(5, d.tier | 0)), js = tierJuz(t), B = [];
   let berdiri = 0;
-  const TD = window.tataTier ? tataTier(t, d.tata || {}) : null, LD = TD ? TD.lay : LAY0;
+  const TD = window.tataTier3 ? tataTier3(t, d.tata || {}) : null, LD = TD ? TD.lay : LAY0;
   js.forEach((j, k) => {
     if (!(d.t && d.t[j] && d.t[j].own)) return;
     const [bx, by] = TD ? TD.b['k' + k] : TBLK[k], i0 = BB + bx * BS, j0 = BB + by * BS, u = TD ? TD.urut(j) : [0, 1, 2, 3];
@@ -75,8 +77,8 @@ function siapkanMedan(d) {
     sisaTurun: Math.min(S.pas || 0, SG_MAKS), turun: 0, kp, kd, penjaga: Math.min(8, Math.floor((d.pas || 0) / SGK.jagaPer)), jagaKeluar: false,
     zona: B.map(b => [b.gi - 1, b.gj - 1, b.n + 2]), merah: 0, cam: { x: 0, y: 0, z: .8 }, tanah: null, pohon: [], hancur: 0, total: B.length, akhirT: 0,
   });
-  const r = mulb(7 + t); for (let i = -5; i < MM + 5; i++) for (let j = -5; j < MM + 5; j++) if (tileKind(i, j, SG.lay) === 'out' && r() < .45) SG.pohon.push({ i: i + .2 + r() * .6, j: j + .2 + r() * .6, v: Math.floor(r() * 4) });
-  SG.pohon = SG.pohon.filter(p => !(p.i > -1 && p.i < MM + 1 && p.j > -1 && p.j < MM + 1));
+  const r = mulb(7 + t); for (let i = -5; i < M3 + 5; i++) for (let j = -5; j < M3 + 5; j++) if (tileKind(i, j, SG.lay) === 'out' && r() < .45) SG.pohon.push({ i: i + .2 + r() * .6, j: j + .2 + r() * .6, v: Math.floor(r() * 4) });
+  SG.pohon = SG.pohon.filter(p => !(p.i > -1 && p.i < M3 + 1 && p.j > -1 && p.j < M3 + 1));
   SG.tanah = tanahSerang(t);
   // kamera: muat semua bangunan
   let x1 = 1e9, x2 = -1e9, y1 = 1e9, y2 = -1e9;
@@ -92,19 +94,19 @@ function resizeSerang() { if (!scv) return; const d = Math.min(2, devicePixelRat
 addEventListener('resize', () => { if (CUR === 'serang') resizeSerang() });
 
 function tanahSerang(t) {
-  const pad = 300, w = MM * 64 + pad * 2, h = MM * 32 + pad * 2, gs = Math.min(1.5, Math.sqrt(8e6 / (w * h))), c = document.createElement('canvas');
-  c.width = Math.ceil(w * gs); c.height = Math.ceil(h * gs); const g = c.getContext('2d'), ox = MM * 32 + pad, oy = pad, [g1, g2] = TIERS[t].g, r = mulb(11);
+  const pad = 300, w = M3 * 64 + pad * 2, h = M3 * 32 + pad * 2, gs = Math.min(1.5, Math.sqrt(8e6 / (w * h))), c = document.createElement('canvas');
+  c.width = Math.ceil(w * gs); c.height = Math.ceil(h * gs); const g = c.getContext('2d'), ox = M3 * 32 + pad, oy = pad, [g1, g2] = TIERS[t].g, r = mulb(11);
   g.fillStyle = C(g2, -.1); g.fillRect(0, 0, c.width, c.height); g.setTransform(gs, 0, 0, gs, ox * gs, oy * gs);
   const dia = (i, j, w, d) => { const a = P(i, j), b = P(i + w, j), e = P(i + w, j + d), f = P(i, j + d); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.lineTo(...e); g.lineTo(...f); g.closePath() };
   const COL = { out: [C(g2, -.08), C(g2, -.11)], grass: [g1, g2], deco: [g1, g2], road: ['#f2e0b8', '#eedaae'], path: ['#f5e7c8', '#f1e1bf'], plaza: ['#f7efe0', '#f2e8d6'] };
-  for (let i = -9; i < MM + 9; i++) for (let j = -9; j < MM + 9; j++) { const col = COL[tileKind(i, j, SG.lay)][(i + j) & 1]; dia(i, j, 1, 1); g.fillStyle = col; g.fill(); g.strokeStyle = col; g.lineWidth = .8; g.stroke() }
+  for (let i = -9; i < M3 + 9; i++) for (let j = -9; j < M3 + 9; j++) { const col = COL[tileKind(i, j, SG.lay)][(i + j) & 1]; dia(i, j, 1, 1); g.fillStyle = col; g.fill(); g.strokeStyle = col; g.lineWidth = .8; g.stroke() }
   for (const [bx, by, ty] of SG.lay.d) {
     const i0 = BB + bx * BS, j0 = BB + by * BS;
     if (ty === 'kolam') { const [cx, cy] = P(i0 + 2.5, j0 + 2.5); g.fillStyle = '#f3e4c0'; g.beginPath(); g.ellipse(cx, cy, 2.35 * 45, 2.35 * 22.6, 0, 0, 7); g.fill(); g.fillStyle = '#86c8e2'; g.beginPath(); g.ellipse(cx, cy, 2.05 * 45, 2.05 * 22.6, 0, 0, 7); g.fill() }
     if (ty === 'kebun') for (let a = 0; a < 4; a++) { dia(i0 + .4 + a * 1.2, j0 + .5, .85, 4.3); g.fillStyle = '#c9a072'; g.fill(); for (let b = 0; b < 6; b++) { const [x, y] = P(i0 + .82 + a * 1.2, j0 + .85 + b * .7); g.fillStyle = '#6ab84a'; g.beginPath(); g.arc(x, y - 3, 5, 0, 7); g.fill() } }
     if (ty === 'lapangan') { dia(i0 + .22, j0 + .22, 4.56, 4.56); g.fillStyle = '#e2cb98'; g.fill() }
   }
-  for (let q = 0; q < 90; q++) { const [x, y] = P(r() * MM, r() * MM); g.fillStyle = 'rgba(160,120,70,.12)'; g.beginPath(); g.ellipse(x, y, 2, 1, 0, 0, 7); g.fill() }
+  for (let q = 0; q < 90; q++) { const [x, y] = P(r() * M3, r() * M3); g.fillStyle = 'rgba(160,120,70,.12)'; g.beginPath(); g.ellipse(x, y, 2, 1, 0, 0, 7); g.fill() }
   return { c, ox, oy, gs };
 }
 
@@ -117,7 +119,7 @@ function dalamZona(i, j) { return SG.zona.some(([a, b, n]) => i > a && i < a + n
 function turunkan(sx, sy) {
   if (SG.lihat || SG.selesai || SG.sisaTurun <= 0) return false;
   const [wx, wy] = [(sx - SG.W / 2) / SG.cam.z + SG.cam.x, (sy - SG.H / 2) / SG.cam.z + SG.cam.y], i = (wx / 32 + wy / 16) / 2, j = (wy / 16 - wx / 32) / 2;
-  if (i < -4 || j < -4 || i > MM + 4 || j > MM + 4) return false;
+  if (i < -4 || j < -4 || i > M3 + 4 || j > M3 + 4) return false;
   if (dalamZona(i, j)) { SG.merah = 1.2; if (window.sfx) sfx('salah'); return false }
   const u = unitBaru(0, i + (rnd0() - .5) * .3, j + (rnd0() - .5) * .3); SG.U.push(u); SG.sisaTurun--; SG.turun++;
   sgBurst(...P(u.x, u.y, 4), 8, ['#ffffff', '#cfe6ff'], 50, 30, .5, 2.5); if (window.sfx) sfx('turun');
@@ -362,4 +364,4 @@ function seranganUji() {
   const bs = Object.keys(S.b).filter(k => S.b[k] && S.b[k].lv && !S.b[k].rt), pilih = shuf(bs).slice(0, 2);
   terapkanMasuk([{ nama: 'Umar F.', desa: 'Al-Falah', menang: true, bintang: 2, persen: 62, runtuh: pilih }, { nama: 'Bilal H.', desa: 'Nurul Huda', menang: false, bintang: 0, persen: 18, runtuh: [] }]);
 }
-setInterval(() => { if (sgOnline() && CUR === 'hub' && !document.hidden && Date.now() - SERANG.ts > 5 * 60e3) seranganMasuk() }, 60e3);
+setInterval(() => { if (sgOnline() && CUR === 'hub' && !window.TAMU && !document.hidden && Date.now() - SERANG.ts > 5 * 60e3) seranganMasuk() }, 60e3);
