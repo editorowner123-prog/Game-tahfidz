@@ -34,7 +34,7 @@ function juzLabel(j){const v=JZ[j].v,f=v[0],l=v[v.length-1];return `${SUR[f[0]].
 const KEY='benteng-huffazh-v2';
 const DEF=()=>({tier:0,view:0,gold:0,pas:0,skip:0,tut:0,hero:{lv:1,xp:0,hp:100},t:{30:{open:1,own:1}},b:{},r:{}});
 let S=DEF();S.v=2;let KEYP=KEY,MAXJ=30;
-const save=()=>{S._ts=Date.now();store.set(KEYP,S);if(window.netSimpanNanti)netSimpanNanti()};
+const save=()=>{const s=window.TAMU?TAMU.asli:S;s._ts=Date.now();store.set(KEYP,s);if(window.netSimpanNanti)netSimpanNanti()}; // mode Kunjungi: yang disimpan tetap progres sendiri
 const juzOk=j=>ORDER.indexOf(j)<MAXJ;
 const maxTier=()=>Math.min(5,Math.floor((MAXJ-1)/5));
 const now=()=>Date.now()+S.skip*864e5;
