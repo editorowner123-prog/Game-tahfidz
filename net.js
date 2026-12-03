@@ -12,8 +12,9 @@ const netMuat=(t,i)=>netRpc('game_muat',{p_tipe:t,p_id:i});
 function skorGame(){let own=0,lv=0;for(const j of ORDER){if(owned(j))own++;for(let q=0;q<4;q++){const b=bget(j,q);if(b&&b.lv)lv+=b.lv}}return S.tier*500+own*100+lv*20+(S.hero?S.hero.lv*10:0)+(S.poin||0)}
 function netSimpanNanti(){if(NET.demo||!NET.P)return;NET.pending=true;clearTimeout(NET.timer);NET.timer=setTimeout(netSimpanSekarang,4000)}
 async function netSimpanSekarang(){if(NET.demo||!NET.P||!NET.pending||NET.closed)return;if(NET.saving){clearTimeout(NET.timer);NET.timer=setTimeout(netSimpanSekarang,2000);return}
-  NET.saving=true;NET.pending=false;const own=ORDER.filter(owned).length,bld=ORDER.reduce((n,j)=>n+[0,1,2,3].filter(q=>bget(j,q)&&bget(j,q).lv).length,0);
-  try{await netRpc('game_simpan',{p_tipe:NET.P.tipe,p_id:NET.P.id,p_state:S,p_skor:skorGame(),p_tingkat:S.tier,p_wilayah:own,p_bangunan:bld});NET.lastOk=Date.now()}
+  NET.saving=true;NET.pending=false;const tm=window.TAMU&&TAMU.asli,kini=S;if(tm)S=tm;let arg;
+  try{const own=ORDER.filter(owned).length,bld=ORDER.reduce((n,j)=>n+[0,1,2,3].filter(q=>bget(j,q)&&bget(j,q).lv).length,0);arg={p_tipe:NET.P.tipe,p_id:NET.P.id,p_state:S,p_skor:skorGame(),p_tingkat:S.tier,p_wilayah:own,p_bangunan:bld}}finally{if(tm)S=kini}
+  try{await netRpc('game_simpan',arg);NET.lastOk=Date.now()}
   catch(e){NET.pending=true;const m=netErr(e);if(/TUTUP/.test(m)){NET.closed=true;gateClosedMidway()}else{clearTimeout(NET.timer);NET.timer=setTimeout(netSimpanSekarang,15000)}}
   finally{NET.saving=false}}
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')netSimpanSekarang()});
