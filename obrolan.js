@@ -35,7 +35,7 @@ async function bukaObrolan(r) {
   pilihRuang(r || OBR.aktif || OBR.ruang[0].ruang);
 }
 function tutupObrolan() { clearInterval(OBR.poll); OBR.poll = null; hubReturn(null) }
-function statusOb() { const [a, b] = OBR.jam.split('-'); $('obSub').textContent = OBR.buka ? `Buka ${a.replace(':', '.')}–${b.replace(':', '.')} · santri putra & putri terpisah` : `Tutup sekarang · buka lagi ${a.replace(':', '.')}`; const tutup = !OBR.buka && !OBR.ustadz; $('obTeks').disabled = tutup; $('obKirim').disabled = tutup; $('obSb').disabled = tutup; $('obTeks').placeholder = tutup ? 'Obrolan sedang tutup' : 'Tulis pesan yang baik…' }
+function statusOb() { const [a, b] = OBR.jam.split('-'); $('obSub').textContent = OBR.buka ? `Buka ${a.replace(':', '.')}–${b.replace(':', '.')} · putra & putri terpisah` : `Tutup sekarang · buka lagi ${a.replace(':', '.')}`; const tutup = !OBR.buka && !OBR.ustadz; $('obTeks').disabled = tutup; $('obKirim').disabled = tutup; $('obSb').disabled = tutup; $('obTeks').placeholder = tutup ? 'Obrolan sedang tutup' : 'Tulis pesan yang baik…' }
 function pilihRuang(r) {
   if (!OBR.ruang.some(x => x.ruang === r)) r = OBR.ruang[0].ruang; OBR.aktif = r;
   $('obRuang').innerHTML = OBR.ruang.map(x => `<button class="${x.ruang === r ? 'on' : ''}" data-r="${esc(x.ruang)}">${esc(x.nama)}</button>`).join('');
