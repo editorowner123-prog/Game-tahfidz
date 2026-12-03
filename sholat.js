@@ -96,6 +96,7 @@ function sholatNotif(judul, isi) {
 
 /* ---- kunci & pengingat ---- */
 function sholatKeluarMode() {
+  if (window.TAMU && window.tamuSelesai) tamuSelesai();
   if (window.misiTutupSemua) misiTutupSemua();
   $('modal').classList.remove('on');
   if (typeof closeQ === 'function') closeQ();
