@@ -7,6 +7,7 @@ const MUSIM = { info: null, t: 0 };
 const tglLokal = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 function musimLokal() { const n = new Date(), m = new Date(n); m.setHours(4, 30, 0, 0); if (m > n) m.setDate(m.getDate() - 1); const a = new Date(m); a.setDate(a.getDate() + 1); return { id: tglLokal(m), jam: '04:30', lama: 1, perT: 25, mulai: m.toISOString(), akhir: a.toISOString(), super: !!NET.demo, admin: !!NET.demo, asatidz: [], superAdmin: '' } }
 async function muatMusim(paksa) {
+  if (window.TAMU) return MUSIM.info;
   if (MUSIM.info && !paksa && Date.now() - MUSIM.t < 10 * 60e3 && Date.now() < Date.parse(MUSIM.info.akhir)) return MUSIM.info;
   try { MUSIM.info = (NET.demo || !NET.P) ? musimLokal() : await netRpc('game_musim_info', { p_tipe: NET.P.tipe, p_id: NET.P.id }); MUSIM.t = Date.now() } catch (e) { if (!MUSIM.info) { MUSIM.info = musimLokal(); MUSIM.t = Date.now() - 9 * 60e3 } }
   cekMusim(); hudJalur(); return MUSIM.info;
