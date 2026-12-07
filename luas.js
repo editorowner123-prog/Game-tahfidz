@@ -185,7 +185,7 @@ function alamBangun(gy, T0, c) {
   { const cj = MM * .62 + r() * MM * .2, ci = MM + E * .48; if (!dekatJalan(ci, cj, 5)) A.danau = { i: ci, j: cj, ri: 3 + r() * 1.2, rj: 2.6 + r() * 1 } }
   const dekatDanau = (i, j, m) => A.danau && Math.hypot((i - A.danau.i) / (A.danau.ri + m), (j - A.danau.j) / (A.danau.rj + m)) < 1;
   const acak = () => [-E + r() * (MM + 2 * E), -E + r() * (MM + 2 * E)];
-  const bebas = (i, j, m) => !dalamDesa(i, j, m) && !dekatJalan(i, j, m * .7 + 1) && !dekatSungai(i, j, m + 1.2) && !dekatDanau(i, j, m) && i > -E + 1 && j > -E + 1 && i < MM + E - 1 && j < MM + E - 1;
+  const bebas = (i, j, m) => !dalamDesa(i, j, m) && !(typeof lahanZona === 'function' && lahanZona(i, j, m)) && !dekatJalan(i, j, m * .7 + 1) && !dekatSungai(i, j, m + 1.2) && !dekatDanau(i, j, m) && i > -E + 1 && j > -E + 1 && i < MM + E - 1 && j < MM + E - 1;
   // bukit
   for (let k = 0, n = 7 + 2 * T0; k < 400 && A.bukit.length < n; k++) { const [i, j] = acak(), rr = 2.4 + r() * 2.2; if (bebas(i, j, rr + .5) && !A.bukit.some(b => Math.hypot(b.i - i, b.j - j) < b.r + rr + 1)) A.bukit.push({ i, j, r: rr, teras: (gy === 'jawa' || gy === 'minang') && r() < .5, s: Math.floor(r() * 1e6) }) }
   // ladang dekat desa
@@ -283,6 +283,7 @@ function layoutHub() {
   ALAMD = alamBangun(gy, T0, c);
   for (const p of ALAMD.pohon) { if (p.v === 9) tambahBenda(p.i - .3, p.j - .3, 'g:pohon', .6, gy, 1 + p.s); else trees.push({ i: p.i, j: p.j, v: p.v }) }
   for (const b of ALAMD.batu) tambahBenda(b.i, b.j, 'batu', 1, gy, b.v);
+  if (typeof lahanBangun === 'function') lahanBangun(gy);
   // rotasi
   if (ROT) { for (const tr of terr) [tr.i0, tr.j0] = rotKotak(tr.i0, tr.j0, 5); for (const p of plots) [p.gi, p.gj] = rotKotak(p.gi, p.gj, 2); [masjid.gi, masjid.gj] = rotKotak(masjid.gi, masjid.gj, 4);
     for (const o of trees) [o.i, o.j] = rotTitik(o.i, o.j); for (const l of lamps) [l.i, l.j] = rotTitik(l.i, l.j); for (const o of BENDA) [o.i, o.j] = rotKotak(o.i, o.j, o.n); for (const m of LMK) [m.i, m.j] = rotTitik(m.i, m.j) }
@@ -369,11 +370,13 @@ function tanahFrame(z) {
 
 /* ---------- label bangunan khas & ketukan ---------- */
 function labelLandmark() {
+  if (typeof lahanLabel === 'function') lahanLabel();
   if (cam.z < .5) return;
   for (const m of LMK) { const [sx, sy] = w2s(...P(m.i, m.j, 120)); if (sx < -80 || sx > W + 80 || sy < -40 || sy > H + 40) continue; pill(sx, sy, m.nm, TIERS[m.t].nm, 'rgba(255,250,242,.92)', '#4a2a2a', TIERS[m.t].flag) }
 }
 function blokDariTitik(ti, tj) { const [oi, oj] = selAsal(Math.floor(ti), Math.floor(tj)), li = oi - BB, lj = oj - BB; if (li < 0 || lj < 0 || li % BS >= 5 || lj % BS >= 5) return null; const bx = Math.floor(li / BS), by = Math.floor(lj / BS); if (bx >= NB || by >= NB) return null; return LAY.info && LAY.info.get(bx * 128 + by) || null }
 function bukaLandmark(inf) {
+  if (inf.jenis === 'pasar' && typeof bukaPasar === 'function' && !window.TAMU) { bukaPasar(); return }
   const m = lmInfo(inf.jenis); if (!m) return;
   sheet(head(m.nm, `Bangunan khas ${TIERS[m.t].nm.toLowerCase()}`) + `<div class="sb"><p class="p">${esc(m.ket)}</p><p class="note">Muncul saat desa naik menjadi ${TIERS[m.t].nm}. Tiap naik tingkat, wilayah meluas satu lingkar: 5 komplek juz baru, bangunan khas, sawah, kampung, dan hutan.</p></div>`);
   const L = LMK.find(x => x.jenis === inf.jenis); if (L) focusAt(...P(L.i, L.j, 40), .32);
@@ -389,7 +392,7 @@ function tamuMulai(v, asal) {
   if (TAMU_ || CUR === 'serang') return; closeSheet(); if (window.ATUR && ATUR.on && window.aturSelesai) aturSelesai();
   TAMU_ = { asli: S, cam: { x: cam.x, y: cam.y, z: cam.z }, asal, v }; window.TAMU = TAMU_;
   const t = clamp(v.tier | 0, 0, 5);
-  S = { ...DEF(), v: 2, tier: t, view: t, t: v.t || {}, b: v.b || {}, gaya: v.gaya || 'jawa', tata: v.tata || {}, namaDesa: v.desa || '', pas: v.pas || 0, latih: v.latih || 0, skip: 0 };
+  S = { ...DEF(), v: 2, tier: t, view: t, t: v.t || {}, b: v.b || {}, gaya: v.gaya || 'jawa', tata: v.tata || {}, lahan: v.lahan || {}, namaDesa: v.desa || '', pas: v.pas || 0, latih: v.latih || 0, skip: 0 };
   document.body.classList.add('tamu');
   let bar = $('tamuBar'); if (!bar) { bar = document.createElement('div'); bar.id = 'tamuBar'; document.body.appendChild(bar) }
   bar.innerHTML = `<button class="back" id="tamuX" aria-label="Kembali">←</button><div><b>${esc(TIERS[t].nm + ' ' + (v.desa || 'tanpa nama'))}</b><small>milik ${esc(v.nama || '')}${v.halaqah ? ' · Halaqah ' + esc(v.halaqah) : ''} · berkunjung</small></div>`;
@@ -403,8 +406,10 @@ function tamuSelesai() {
   document.body.classList.remove('tamu'); const bar = $('tamuBar'); if (bar) bar.hidden = true;
   closeSheet(); layoutHub(); cam.x = T_.cam.x; cam.y = T_.cam.y; cam.z = T_.cam.z; camT = null; hud(); dock(true);
   if (T_.asal === 'dunia' && window.bukaDunia) setTimeout(() => bukaDunia(), 60);
+  if (T_.asal === 'admin' && window.bukaAdmin) setTimeout(() => bukaAdmin(), 60);
 }
 function tamuKetuk(h) {
+  if (h && h.lahan && typeof bukaLahan === 'function') { bukaLahan(h.lahan); return }
   if (h === 'masjid') { toast(`Masjid Lv ${mLv()} milik ${TAMU_.v.nama || 'pemilik desa'}.`); return }
   if (h && h.lm) { bukaLandmark(h.lm); return }
   if (h && h.terr) { const tr = h.terr, n = tr.plots.filter(p => bget(p.j, p.q) && bget(p.j, p.q).lv).length; toast(tstate(tr) === 'own' ? `Juz ${tr.j}: ${n}/4 bangunan berdiri.` : `Juz ${tr.j} belum dikuasai.`); return }
@@ -414,6 +419,7 @@ function tamuKetuk(h) {
 function lengkapiTamuDemo(x) {
   const t = clamp(x.tier | 0, 0, 5), r = mulb(77 + t); x.t = x.t || {}; x.b = x.b || {};
   for (let tt = 0; tt < t; tt++) for (const j of tierJuz(tt)) { x.t[j] = { open: 1, own: 1 }; for (let q = 0; q < 4; q++) x.b[j + '-' + q] = { lv: 2 + (r() < .5), s: 70 + r() * 30, t: Date.now() } }
+  if (t >= 1) { x.lahan = { l: { U0r0: { j: 'sawah', c: 'kangkung', t: Date.now() - 20 * 60e3 }, U0l0: { j: 'taman', c: 'bunga' }, S0r0: { j: 'kebun', c: 'pepaya', t: Date.now() - 9 * 3600e3 } } } }
   return x;
 }
 (() => {
