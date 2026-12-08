@@ -1,77 +1,268 @@
-/* ===== sw.js — supaya Benteng Huffazh bisa dipasang di HP dan cepat dibuka =====
-   Kode game (html/js/css) selalu diambil dari internet dulu, jadi file yang diganti di GitHub
-   langsung terpakai tanpa perlu mengubah file ini. Salinan di HP hanya dipakai saat sinyal hilang.
-   Data juz disimpan permanen di HP (isinya tidak pernah berubah) supaya hemat kuota.
-   Panggilan ke Supabase (login, simpan progres) tidak pernah disimpan.
-   Naikkan VERSI hanya kalau file ini sendiri atau daftar INTI berubah. */
-const VERSI = 'bh-inti-13';
-const DATA = 'bh-data-1';
-const LUAR = 'bh-luar-1';
-const INTI = [
-  './', 'index.html', 'style.css', 'config.js', 'core.js', 'hub.js', 'rihlah.js', 'duel.js', 'garda.js',
-  'net.js', 'pwa.js', 'sholat.js', 'cuaca.js', 'desa.js', 'misi.js', 'pasukan.js', 'serang.js', 'gaya.js', 'tata.js', 'luas.js', 'tanah.js', 'admin.js', 'dunia.js', 'musim.js', 'kartu.js', 'halaqah.js', 'obrolan.js', 'suara.js', 'manifest.json', 'data/surah.json',
-  'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon-32.png'
-];
-const LUAR_OK = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Benteng Huffazh</title>
+<meta name="description" content="Game murajaah hafalan Al-Qur'an PPTQ Al Azzaam">
+<meta name="theme-color" content="#5a1424">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Huffazh">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>
+/* Penjaga pemuatan: bila game belum tampil dalam 15 detik atau ada kesalahan, tampilkan sebabnya dan tombol muat ulang. */
+(function(){var E=[];
+function tampil(){var l=document.getElementById('load'),s=document.getElementById('loadS');if(!l||l.hidden||!s||document.getElementById('ldR'))return;
+  s.innerHTML='Belum berhasil dimuat.'+(E.length?'<br><span class="lderr">'+E.slice(0,3).map(function(x){return String(x).replace(/</g,'&lt;').slice(0,140)}).join('<br>')+'</span>':'<br><span class="lderr">Koneksi lambat atau berkas belum lengkap.</span>')+'<br><button id="ldR" class="ldb">Muat ulang</button><button id="ldB" class="ldb">Bersihkan salinan &amp; muat ulang</button>';
+  document.getElementById('ldR').onclick=function(){location.reload()};
+  document.getElementById('ldB').onclick=function(){var p=[];if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}));if(window.caches)p.push(caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}));Promise.all(p).then(function(){location.reload()},function(){location.reload()})}}
+addEventListener('error',function(e){var t=e.target;if(t&&t!==window&&(t.src||t.href)){E.push('Berkas tidak ditemukan: '+String(t.src||t.href).split('/').pop())}else if(e.message){E.push(e.message+' ('+String(e.filename||'').split('/').pop()+':'+e.lineno+')')}setTimeout(tampil,2500)},true);
+addEventListener('unhandledrejection',function(e){E.push(String(e.reason&&e.reason.message||e.reason));setTimeout(tampil,2500)});
+setTimeout(tampil,15000);window.__bhErr=E})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="gK" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe2b4"/><stop offset="1" stop-color="#8fae78"/></linearGradient>
+  <radialGradient id="gW" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#b79ae0"/><stop offset="1" stop-color="#6a4f9a"/></radialGradient>
+  <linearGradient id="gG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a96cc"/><stop offset="1" stop-color="#4a5488"/></linearGradient>
+  <linearGradient id="gT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a85a72"/><stop offset="1" stop-color="#5a2438"/></linearGradient>
+  <linearGradient id="gR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c65a6a"/><stop offset="1" stop-color="#963848"/></linearGradient>
+  <symbol id="hero" viewBox="0 0 90 120">
+    <ellipse cx="42" cy="114" rx="30" ry="6" fill="rgba(60,40,30,.18)"/>
+    <rect x="28" y="84" width="12" height="27" rx="6" fill="#5a4038"/><rect x="44" y="84" width="12" height="27" rx="6" fill="#5a4038"/>
+    <rect x="23" y="107" width="18" height="7" rx="3.5" fill="#7a5038"/><rect x="43" y="107" width="18" height="7" rx="3.5" fill="#7a5038"/>
+    <path d="M22 48Q41 38 60 48L66 94Q41 102 16 94Z" fill="url(#gR)"/>
+    <rect x="18" y="68" width="46" height="8" rx="4" fill="#f0c85a"/>
+    <path d="M26 43Q41 52 56 43L54 52Q41 58 28 52Z" fill="#fff6e4"/>
+    <path d="M25 50L58 82" stroke="#9a6a48" stroke-width="4" stroke-linecap="round"/><rect x="49" y="76" width="18" height="14" rx="5" fill="#c08a5a"/>
+    <circle cx="41" cy="27" r="16" fill="#f3c9a0"/>
+    <path d="M25 22Q25 8 41 8Q57 8 57 22L57 25L25 25Z" fill="#33323f"/><rect x="25" y="21" width="32" height="5" rx="2.5" fill="#4a4858"/>
+    <circle cx="48" cy="29" r="2.2" fill="#3a2418"/><circle cx="51" cy="34" r="3" fill="#f6a8a0" opacity=".55"/>
+    <path d="M44 36q3.5 2.5 7 0" stroke="#9a5a3a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <line x1="80" y1="20" x2="66" y2="114" stroke="#b07a48" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="80" cy="17" r="8" fill="#ffe28a" stroke="#e0aa3a" stroke-width="2"/>
+    <path d="M55 54L70 67" stroke="#b04a5a" stroke-width="11" stroke-linecap="round"/><circle cx="71" cy="68" r="6" fill="#f3c9a0"/>
+  </symbol>
+  <symbol id="m-kasal" viewBox="0 0 120 130">
+    <ellipse cx="60" cy="124" rx="46" ry="7" fill="rgba(60,40,30,.16)"/>
+    <path d="M10 120Q4 58 60 40Q116 58 110 120Q60 128 10 120Z" fill="url(#gK)"/>
+    <ellipse cx="42" cy="62" rx="15" ry="8" fill="rgba(255,255,255,.4)"/>
+    <path d="M36 84q8 7 16 0M68 84q8 7 16 0" stroke="#4a5a38" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <circle cx="34" cy="96" r="6" fill="#f6a8a0" opacity=".45"/><circle cx="86" cy="96" r="6" fill="#f6a8a0" opacity=".45"/>
+    <ellipse cx="60" cy="102" rx="8" ry="5" fill="#5a6a48"/>
+    <path d="M40 46Q58 8 88 30Q74 34 70 46Z" fill="#8ab0e0"/><path d="M48 39l6-8M58 33l6-8M68 29l6-6" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="90" cy="30" r="7" fill="#fff"/>
+    <text x="98" y="24" font-family="'Baloo 2',sans-serif" font-weight="800" font-size="18" fill="#fff" class="float">z</text>
+  </symbol>
+  <symbol id="m-waswas" viewBox="0 0 140 130">
+    <ellipse cx="70" cy="124" rx="32" ry="6" fill="rgba(60,40,30,.16)"/>
+    <path d="M70 70Q34 18 4 58Q26 54 30 76Q42 60 56 82Z" fill="#7a5fb0"/><path d="M70 70Q106 18 136 58Q114 54 110 76Q98 60 84 82Z" fill="#7a5fb0"/>
+    <circle cx="70" cy="78" r="32" fill="url(#gW)"/>
+    <path d="M46 56L42 28L60 50ZM94 56L98 28L80 50Z" fill="#8a6ac0"/>
+    <ellipse cx="58" cy="74" rx="8" ry="10" fill="#fff"/><ellipse cx="82" cy="74" rx="8" ry="10" fill="#fff"/>
+    <circle cx="60" cy="76" r="4.5" fill="#d0405a"/><circle cx="84" cy="76" r="4.5" fill="#d0405a"/>
+    <path d="M60 92q10 7 20 0" stroke="#3a2458" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M63 94l3 5 3-4M71 95l3 4 3-5" fill="#fff"/>
+  </symbol>
+  <symbol id="m-ghaflah" viewBox="0 0 200 170"><defs><radialGradient id="ghq2" cx=".42" cy=".35" r=".75"><stop offset="0" stop-color="#8a76c4"/><stop offset="1" stop-color="#3e3062"/></radialGradient></defs>
+    <ellipse cx="104" cy="160" rx="60" ry="7" fill="rgba(30,20,40,.22)"/>
+    <ellipse cx="86" cy="154" rx="13" ry="7" fill="#251c3a"/><ellipse cx="118" cy="155" rx="13" ry="7" fill="#251c3a"/>
+    <path d="M100 84L152 95L150 106L100 99Z" fill="#4a3a72"/><circle cx="155" cy="101" r="7" fill="#b8aadc"/>
+    <path d="M76 66Q64 104 48 150L58 142L68 152L80 142L92 153L104 142L116 153L128 142L140 152L150 142L160 150Q146 104 134 66Z" fill="url(#ghq2)"/>
+    <path d="M78 64Q100 56 132 64" stroke="#3b2f5c" stroke-width="3" fill="none" opacity=".5"/>
+    <path d="M86 40Q60 12 30 44Q58 32 94 52Z" fill="#5c4a8e"/><circle cx="31" cy="48" r="9" fill="#ece4ff"/>
+    <circle cx="105" cy="58" r="31" fill="url(#ghq2)"/>
+    <ellipse cx="113" cy="63" rx="21" ry="19" fill="#1e1636"/>
+    <path d="M97 60Q104 67 111 60Z" fill="#ffe27a"/><path d="M116 60Q123 67 130 60Z" fill="#ffe27a"/>
+    <path d="M96 59Q104 55 112 59M115 59Q123 55 131 59" stroke="#8a78c0" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <ellipse cx="114" cy="73" rx="4.5" ry="5.5" fill="#7a2448"/>
+    <path d="M108 80L163 86L162 98L106 95Z" fill="#7462b0"/><circle cx="168" cy="92" r="8" fill="#dcd2f4"/>
+    <text x="148" y="40" font-family="Baloo 2,sans-serif" font-weight="800" font-size="17" fill="#efe6ff" stroke="#5a4a8a" stroke-width="1.2">z</text><text x="160" y="24" font-family="Baloo 2,sans-serif" font-weight="800" font-size="24" fill="#efe6ff" stroke="#5a4a8a" stroke-width="1.4">Z</text>
+  </symbol>
+  <symbol id="m-takabbur" viewBox="0 0 160 160">
+    <ellipse cx="80" cy="154" rx="60" ry="8" fill="rgba(60,40,30,.2)"/>
+    <rect x="44" y="118" width="26" height="34" rx="12" fill="#5a2438"/><rect x="90" y="118" width="26" height="34" rx="12" fill="#5a2438"/>
+    <path d="M22 72Q8 104 22 124" stroke="#7a3450" stroke-width="20" stroke-linecap="round" fill="none"/><path d="M138 72Q152 104 138 124" stroke="#7a3450" stroke-width="20" stroke-linecap="round" fill="none"/>
+    <rect x="28" y="44" width="104" height="90" rx="36" fill="url(#gT)"/>
+    <path d="M44 48Q30 22 40 8Q46 28 60 42ZM116 48Q130 22 120 8Q114 28 100 42Z" fill="#fff3e0"/>
+    <path d="M54 46L58 24L70 38L80 20L90 38L102 24L106 46Z" fill="#f6cf55" stroke="#d09a2a" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M52 72l18 6M108 72l-18 6" stroke="#ffd08a" stroke-width="4" stroke-linecap="round"/>
+    <ellipse cx="64" cy="84" rx="8" ry="6" fill="#fff"/><ellipse cx="96" cy="84" rx="8" ry="6" fill="#fff"/><circle cx="64" cy="85" r="3.5" fill="#c0304a"/><circle cx="96" cy="85" r="3.5" fill="#c0304a"/>
+    <path d="M64 106q16-9 32 0" stroke="#ffb0a0" stroke-width="4" fill="none" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-sword" viewBox="0 0 24 24"><path d="M14 3h7v7L10 21l-3-3z" fill="#fff"/><path d="M4 16l4 4M3 21l3-3" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#fff"/></symbol>
+  <symbol id="i-heal" viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" fill="#fff"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z" fill="#5a3510"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#f8d45e" stroke="#d6a032" stroke-width="2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#e2b444" stroke-width="2"/></symbol>
+  <symbol id="i-troop" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#6aa0e0"/><path d="M12 6v11M8 10h8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-masjid" viewBox="0 0 32 32"><path d="M6 28V17h20v11z" fill="#fffaf0"/><path d="M9 17c0-5 3-8 7-10 4 2 7 5 7 10z" fill="#f8d45e"/><path d="M16 3v4" stroke="#f8d45e" stroke-width="2"/><path d="M14 28v-6a2 2 0 0 1 4 0v6z" fill="#c45a68"/><path d="M3 28V12h3v16zM26 28V12h3v16z" fill="#fff3e0"/></symbol>
+</defs></svg>
 
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSI).then(c => c.addAll(INTI.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
-});
+<section id="hub" class="screen">
+  <canvas id="cv" aria-label="Peta wilayah Benteng Huffazh"></canvas>
+  <div class="hud">
+    <div class="hl">
+      <button class="pill" id="tierP"><span class="ic"><svg><use href="#i-masjid"/></svg><b class="lvb" id="lvB">1</b></span><span><span id="tierT">Desa</span><small id="tierS"></small></span></button>
+      <button class="pill alamp" id="alamP" aria-label="Cuaca dan waktu sholat"><span class="aic" id="alamIc"></span><span><span id="alamT">--.--</span><small id="alamS">Sholat</small></span></button>
+    </div>
+    <div class="res"><div class="pill" id="goldP"><svg><use href="#i-coin"/></svg><span id="gold">0</span></div><button class="pill pasp" id="pasP" aria-label="Barak dan kekuatan pasukan"><svg><use href="#i-troop"/></svg><span><span id="pas">0</span><small id="kuatS">⚔ 0</small></span></button><button class="pill poinp" id="poinP" aria-label="Misi harian dan poin"><svg><use href="#i-star"/></svg><span id="poin">0</span><i class="mdot" id="misiDot" hidden></i></button></div>
+  </div>
+  <button class="btn b-gold lvup" id="lvUp" hidden></button>
+  <button class="putar suarab" id="suaraB" aria-label="Matikan suara"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="currentColor"/><path class="gel" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+  <button class="putar" id="putarB" aria-label="Putar peta 90 derajat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.35-5.65" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M20.5 3.5v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8.2l2.2 4.6H9.8z" fill="currentColor"/></svg></button>
+  <nav class="dock" id="dock">
+    <button class="dk" id="dR"><span class="i" style="background:linear-gradient(#f0a070,#d06a5c)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="2"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="#fff"/></svg></span>Rihlah<small>buka wilayah</small></button>
+    <button class="dk" id="dD"><span class="i" style="background:linear-gradient(#7db8f0,#4a86d0)"><svg viewBox="0 0 24 24"><path d="M4 4l9 9M20 4l-9 9M6 18l3-3M18 18l-3-3M4 20l3-3M20 20l-3-3" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></span>Duel<small>rebut wilayah</small></button>
+    <button class="dk" id="dG"><span class="i" style="background:linear-gradient(#b18ae0,#7a56c0)"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 2h-4z" fill="#fff"/><rect x="7" y="6" width="10" height="13" rx="3" fill="#fff"/><circle cx="12" cy="12.5" r="3" fill="#ffd84d"/></svg></span>Garda<small>jaga wilayah</small></button>
+    <button class="dk" id="dP"><span class="i" style="background:linear-gradient(#8fdc72,#55b447)"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="#fff" stroke-width="2"/></svg></span>Peta<small>semua tingkat</small></button>
+  </nav>
+</section>
 
-self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys()
-    .then(ks => Promise.all(ks.filter(k => k.startsWith('bh-') && ![VERSI, DATA, LUAR].includes(k)).map(k => caches.delete(k))))
-    .then(() => self.clients.claim()));
-});
+<section id="rihlah" class="screen" hidden>
+  <div class="mbar"><button class="back" id="rBack" aria-label="Kembali">←</button><div class="t" id="rT">Rihlah</div><div style="width:min(38vw,150px)"><span class="hb" id="rLv" style="font-size:14px">Lv 1</span><div class="mini"><i id="rHp" style="background:#ffd08a"></i></div><div class="mini"><i id="rXp" style="background:#c8f0a0"></i></div></div></div>
+  <div class="rv" id="rMapV"><div class="mapw" id="rMapW"><svg id="rSvg" role="img" aria-label="Peta perjalanan"></svg></div></div>
+  <div class="rv" id="rBatV" hidden>
+    <div class="stage" id="stage"><svg id="bsvg" viewBox="0 0 400 240" preserveAspectRatio="xMidYMax slice"></svg>
+      <div class="bh"><div class="cd"><span id="hName">Santri</span><small id="hHpT"></small><div class="mini hpb"><i id="hHp"></i></div></div><div class="cd e"><span id="eName"></span><small id="eHpT"></small><div class="mini epb"><i id="eHp"></i></div></div></div></div>
+    <div class="panelb"><div class="log" id="log" role="status"></div>
+      <div class="cmds">
+        <button class="btn b-maroon cmd" data-c="serang"><span><svg><use href="#i-sword"/></svg>Serang</span><small>Sambung ayat</small></button>
+        <button class="btn b-teal cmd" data-c="lindung"><span><svg><use href="#i-shield"/></svg>Lindung</span><small>Lengkapi kata</small></button>
+        <button class="btn b-green cmd" data-c="pulih"><span><svg><use href="#i-heal"/></svg>Pulih</span><small>Susun ayat</small></button>
+        <button class="btn b-gold cmd" data-c="pam" id="cPam"><span><svg><use href="#i-star"/></svg>Pamungkas</span><small id="pamS">Rantai ayat</small></button>
+      </div>
+      <button class="flee" id="bFlee">Mundur ke peta perjalanan</button></div>
+  </div>
+</section>
 
-const simpanKe = (nama, req, res) => {
-  if (res && (res.ok || res.type === 'opaque')) { const salin = res.clone(); caches.open(nama).then(c => c.put(req, salin)); }
-  return res;
-};
+<section id="duel" class="screen" hidden>
+  <div class="mbar"><button class="back" id="dBack" aria-label="Keluar">←</button><div class="t" id="dT">Duel<small id="dS"></small><div class="mini" style="width:min(150px,36vw)"><i id="oProg" style="background:#cfe6ff"></i></div></div><div class="timer" id="timer">3:00</div></div>
+  <div class="arena" id="arena"><canvas id="dcv" aria-label="Arena duel"></canvas></div>
+  <div class="board"><div class="done" id="done"></div><div class="tg"><span id="tgT">Bersiap…</span><small id="tgS"></small></div><div class="slots" id="slots"></div><div class="hand" id="hand"></div></div>
+</section>
 
-// Ambil dari cache dulu; kalau belum ada, ambil dari internet lalu simpan.
-async function cacheDulu(nama, req) {
-  const ada = await caches.match(req);
-  if (ada) return ada;
-  return simpanKe(nama, req, await fetch(req));
-}
+<section id="garda" class="screen" hidden>
+  <canvas id="gl" aria-label="Arena Garda"></canvas>
+  <div id="gtouch"></div>
+  <div class="ghud" id="ghud">
+    <div class="gtop">
+      <div style="display:flex;gap:8px;align-items:flex-start"><button class="gback" id="gBack" aria-label="Kembali">←</button><div class="gp hp"><span>Nyawa <span id="gHpT">100</span></span><div class="mini"><i id="gHp" style="width:100%"></i></div></div></div>
+      <div class="gp" style="text-align:center"><span id="gWv">Gelombang 1/3</span><small id="gWs"></small></div>
+      <div class="gp sc"><span class="gpl"><span id="gPas">+0</span><small>pasukan</small></span><div class="stk" id="gStk"><i></i><i></i><i></i></div></div>
+    </div>
+    <div class="boss" id="gBoss" hidden>Ghaflah Agung<div class="mini"><i id="gBossI" style="width:100%"></i></div><small id="gBossS"></small></div>
+    <div class="cross"></div><div class="vig" id="gVig"></div><div class="flash" id="gFlash"></div>
+    <div class="banner" id="gBan"><b id="gBanB"></b><span id="gBanS"></span></div>
+  </div>
+  <div class="ctrl off" id="gCtrl">
+    <div class="stick" id="gStick"><i id="gKnob"></i></div>
+    <div class="ammo" id="gAmmo"></div>
+    <button class="btn b-gold gspec" id="gSpec" hidden>Nur Agung</button>
+    <button class="btn b-plum gload" id="gLoad">Isi Nur</button>
+    <button class="fire" id="gFire" aria-label="Tembak Nur"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 8h12l-2 4h-8z" fill="#9a6a28"/><rect x="15" y="12" width="18" height="24" rx="5" fill="#fffbe6" stroke="#9a6a28" stroke-width="3"/><circle cx="24" cy="24" r="6" fill="#ffb020"/><path d="M13 38h22" stroke="#9a6a28" stroke-width="4" stroke-linecap="round"/></svg></button>
+  </div>
+</section>
 
-// Ambil dari internet dulu (cek versi terbaru); kalau tidak ada koneksi, pakai salinan di HP.
-async function internetDulu(req, cadangan) {
-  const salinan = () => caches.match(req, { ignoreSearch: true }).then(r => r || (cadangan ? caches.match(cadangan) : undefined));
-  try {
-    // Tunggu jawaban server (tanpa batas waktu) supaya semua berkas selalu dari versi yang sama;
-    // salinan di HP hanya dipakai bila benar-benar tidak ada koneksi.
-    const r = await fetch(req, { cache: 'no-cache' });
-    if (r.ok || r.type === 'opaque') return simpanKe(VERSI, req, r);
-    return (await salinan()) || r;
-  } catch (err) {
-    const r = await salinan();
-    if (r) return r;
-    throw err;
-  }
-}
+<section id="serang" class="screen" hidden>
+  <canvas id="scv" aria-label="Medan serangan"></canvas>
+  <div class="sgtop">
+    <button class="back" id="sgBack" aria-label="Kembali">←</button>
+    <div class="sgt"><b id="sgNama">Desa</b><small id="sgSub"></small></div>
+    <div class="sgwkt" id="sgWaktu">1:30</div>
+  </div>
+  <div class="sgskor"><span class="sgbin" id="sgBin"></span><b id="sgPct">0%</b><small>hancur</small></div>
+  <div class="sgbawah">
+    <p class="sgtip" id="sgTip">Ketuk tanah di luar zona merah untuk menurunkan pasukan. Tahan untuk menurunkan beruntun. Serangan dimulai saat pasukan pertama turun.</p>
+    <div class="sgpal" id="sgPal" hidden></div>
+    <div class="sgaksi" id="sgAksi" hidden></div>
+    <div class="sgbar"><div class="sgpas"><svg><use href="#i-troop"/></svg><span><b id="sgSisa">0</b><small>pasukan siap</small></span></div><button class="btn b-gold" id="sgSeru" hidden>Seruan</button><button class="btn b-maroon" id="sgAkhir">Batal</button></div>
+  </div>
+</section>
 
-self.addEventListener('fetch', e => {
-  const req = e.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
+<section id="gate" class="gate" hidden>
+  <div class="gw">
+    <img class="glogo" src="icon-192.png" alt="" width="96" height="96">
+    <h1>Benteng Huffazh</h1>
+    <p class="gsub">Game murajaah PPTQ Al Azzaam</p>
+    <form class="gcard" id="gLogin" hidden><h2>Masuk</h2><p class="gnote">Pakai akun Al-Hafizh: akun <b>Wali Santri</b> untuk ananda, atau akun <b>Ustadz/Ustadzah</b>.</p>
+      <label>Username<input id="gUser" autocomplete="username" autocapitalize="none" required></label>
+      <label>Kata sandi<input id="gPass" type="password" autocomplete="current-password" required></label>
+      <p class="gerr" id="gLoginMsg" role="alert"></p><button class="btn b-green wide" id="gBtn" type="submit">Masuk</button>
+      <p class="gnote">Lupa kata sandi? Ajukan lewat <a href="https://tahfidzalazzaam.com">aplikasi Al-Hafizh</a>.</p></form>
+    <div class="gcard" id="gPick" hidden><h2>Siapa yang bermain?</h2><p class="gnote">Progres disimpan untuk masing-masing ananda.</p><div class="list" id="gPickList"></div><button class="btn b-soft wide" data-keluar>Keluar</button></div>
+    <div class="gcard" id="gClosed" hidden><h2>Game belum dibuka</h2><p class="gnote" id="gClosedMsg"></p><button class="btn b-soft wide" data-keluar>Keluar</button></div>
+    <div class="gcard" id="gNo" hidden><h2>Belum bisa bermain</h2><p class="gnote" id="gNoMsg"></p><button class="btn b-soft wide" data-keluar>Keluar</button></div>
+    <div class="gcard" id="gWait" hidden><p class="gnote" id="gWaitMsg">Memuat…</p></div>
+    <button class="gpasang" id="gPasang" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M7.5 9.5L12 14l4.5-4.5M5 17v1.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Pasang di HP sebagai aplikasi</button>
+  </div>
+</section>
+<section id="dunia" class="screen" hidden></section>
+<section id="obrolan" class="screen" hidden></section>
+<section class="sheet" id="sheet" aria-label="Info"></section>
+<section class="sheet q" id="qs" aria-label="Soal murajaah"><div class="shead"><div class="t" id="qT"></div><div class="dots" id="qD"></div><button class="x" id="qX" aria-label="Tutup">×</button></div><div class="sb" id="qb"></div></section>
+<div class="modal" id="modal"><div class="mcard" id="mc"></div></div>
+<div class="singat" id="sIngat" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.4 16h15.2L18 12.6V9a6 6 0 0 0-6-6zM9.5 18.5a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span><b id="sIngatT"></b><small id="sIngatS"></small></span></div>
+<section class="kunci" id="kunci" role="alertdialog" aria-modal="true" aria-labelledby="kT" hidden>
+  <div class="kbintang" aria-hidden="true"></div>
+  <div class="kw">
+    <svg class="kmasjid" viewBox="0 0 160 120" aria-hidden="true"><path d="M118 18a14 14 0 1 0 12 20.5 11 11 0 1 1-12-20.5z" fill="#f2d06a"/><path d="M28 112V62h104v50z" fill="#fdf3df"/><path d="M48 62c0-22 14-34 32-40 18 6 32 18 32 40z" fill="#f2c24e"/><path d="M80 22V8" stroke="#f2c24e" stroke-width="3" stroke-linecap="round"/><path d="M14 112V44h12v68zM134 112V44h12v68z" fill="#f3e2c0"/><path d="M12 46l8-14 8 14zM132 46l8-14 8 14z" fill="#c45a68"/><path d="M68 112V90a12 12 0 0 1 24 0v22z" fill="#ffcf73"/><path d="M42 78a5 5 0 0 1 10 0v10H42zM108 78a5 5 0 0 1 10 0v10h-10z" fill="#ffcf73"/></svg>
+    <p class="kpre">Waktunya sholat</p>
+    <h1 id="kT">Sholat</h1>
+    <p class="kjam" id="kJ"></p>
+    <div class="kcd" id="kCd">20:00</div>
+    <p class="kb" id="kB"></p>
+    <p class="knote">Game istirahat sebentar. Ayo ambil wudhu dan sholat dulu. Progresmu sudah tersimpan.</p>
+  </div>
+</section>
+<section class="mushaf" id="mushaf" aria-label="Tilawah" hidden>
+  <header class="mqbar"><button class="mqx" id="mqX" aria-label="Tutup">&#x2715;</button><div class="mqt"><b id="mqT">Tilawah</b><small id="mqS"></small></div><button class="mqmode" id="mqMode">Ikuti suara</button><div class="mqprog"><i id="mqBar"></i></div></header>
+  <div class="mqpages" id="mqPages"></div>
+  <footer class="mqctl"><p class="mqst" id="mqSt" role="status"></p><button class="mqmic" id="mqMic" aria-label="Mulai membaca"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></footer>
+</section>
+<input type="file" id="fotoIn" accept="image/*" capture="user" hidden>
+<div class="toast" id="toast" role="status"></div>
+<div class="count" id="count" hidden></div>
+<div class="load" id="load">Benteng Huffazh<small id="loadS">Menyiapkan wilayah…</small></div>
 
-  if (url.origin === location.origin) {
-    if (req.mode === 'navigate') return e.respondWith(internetDulu(req, 'index.html'));
-    if (/\/data\/[\w-]+\.json$/.test(url.pathname) && !/surah\.json$/.test(url.pathname) || /\.ttf$/.test(url.pathname)) return e.respondWith(cacheDulu(DATA, req));
-    return e.respondWith(internetDulu(req));
-  }
-  // Pustaka dan font dari CDN memakai alamat bernomor versi, jadi aman disimpan permanen.
-  if (LUAR_OK.includes(url.hostname)) return e.respondWith(cacheDulu(LUAR, req));
-  // Selain itu (termasuk Supabase) dibiarkan langsung ke internet.
-});
-
-// Ketuk notifikasi pengingat sholat: buka/fokuskan game.
-self.addEventListener('notificationclick', e => {
-  e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
-    for (const c of cs) if ('focus' in c) return c.focus();
-    return self.clients.openWindow('./');
-  }));
-});
+<script src="core.js"></script>
+<script src="hub.js"></script>
+<script src="rihlah.js"></script>
+<script src="duel.js"></script>
+<script src="garda.js"></script>
+<script src="net.js"></script>
+<script src="pwa.js"></script>
+<script src="sholat.js"></script>
+<script src="cuaca.js"></script>
+<script src="desa.js"></script>
+<script src="misi.js"></script>
+<script src="pasukan.js"></script>
+<script src="serang.js"></script>
+<script src="tempur.js"></script>
+<script src="gaya.js"></script>
+<script src="tata.js"></script>
+<script src="luas.js"></script>
+<script src="tanah.js"></script>
+<script src="admin.js"></script>
+<script src="dunia.js"></script>
+<script src="musim.js"></script>
+<script src="kartu.js"></script>
+<script src="halaqah.js"></script>
+<script src="perang.js"></script>
+<script src="capai.js"></script>
+<script src="notif.js"></script>
+<script src="obrolan.js"></script>
+<script src="suara.js"></script>
+<script>boot()</script>
+</body>
+</html>
