@@ -54,19 +54,33 @@ function initGarda(){const SKYU={uT:{value:new THREE.Vector3(1,1,1)},uG:{value:0
   const coreM=new THREE.MeshBasicMaterial({color:0xffd86a}),core=new THREE.Mesh(new THREE.SphereGeometry(.06,12,10),coreM);lan.add(core);
   const lglow=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,color:0xffd080,transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending}));lglow.scale.set(.6,.6,1);lan.add(lglow);
   lan.scale.setScalar(.5);cam.add(lan);const pl=new THREE.PointLight(0xffd8a0,.5,10);pl.position.set(.3,-.2,-.6);cam.add(pl);
-  const EG={body:new THREE.SphereGeometry(.7,22,16),tail:new THREE.ConeGeometry(.55,1.3,16),horn:new THREE.ConeGeometry(.12,.45,10),eye:new THREE.SphereGeometry(.17,14,10),pup:new THREE.SphereGeometry(.08,10,8),shield:new THREE.SphereGeometry(1.25,26,18),crown:new THREE.CylinderGeometry(.42,.36,.3,8,1,true)};
+  const cloakG=new THREE.LatheGeometry([[.8,-1.02],[.76,-.82],[.64,-.34],[.52,.12],[.43,.44],[.3,.62],[.05,.68]].map(([x,y])=>new THREE.Vector2(x,y)),14);{const ps=cloakG.attributes.position;for(let i=0;i<ps.count;i++){if(ps.getY(i)<-.98){const a=Math.atan2(ps.getZ(i),ps.getX(i));ps.setY(i,-1.02+Math.abs(Math.sin(a*3.5))*.16)}}cloakG.computeVertexNormals()}
+  const tipG=new THREE.ConeGeometry(.3,1.05,12);tipG.translate(0,.52,0);const sleeveG=new THREE.CylinderGeometry(.12,.2,.78,10);sleeveG.translate(0,-.39,0);
+  const EG={cloak:cloakG,hood:new THREE.SphereGeometry(.5,20,14),tip:tipG,pom:new THREE.SphereGeometry(.15,12,10),face:new THREE.SphereGeometry(.36,18,12),eye:new THREE.SphereGeometry(.1,12,8),mouth:new THREE.SphereGeometry(.075,10,8),sleeve:sleeveG,hand:new THREE.SphereGeometry(.12,10,8),foot:new THREE.SphereGeometry(.17,12,8),shield:new THREE.SphereGeometry(1.35,26,18),crown:new THREE.TorusGeometry(.5,.07,8,22),trim:new THREE.TorusGeometry(.79,.045,6,28)};
+  const zc=document.createElement('canvas');zc.width=zc.height=64;{const g=zc.getContext('2d');g.font="800 30px 'Baloo 2',sans-serif";g.fillStyle='#efe6ff';g.strokeStyle='rgba(60,30,90,.6)';g.lineWidth=4;g.textAlign='center';g.strokeText('z',22,52);g.fillText('z',22,52);g.font="800 22px 'Baloo 2',sans-serif";g.strokeText('z',44,26);g.fillText('z',44,26)}EG.zTex=new THREE.CanvasTexture(zc);
   const eyeW=new THREE.MeshBasicMaterial({color:0xffffff}),pupD=new THREE.MeshBasicMaterial({color:0x2a2040}),pupR=new THREE.MeshBasicMaterial({color:0xd0304a});
   G3={R,scene,cam,glow,hemi,dl,SKYU,SUNS,AWANS,stars,moon,toon,portals,OBS,RAD,lan,core,coreM,lglow,pl,EG,eyeW,pupD,pupR,goldM,capM,shotM:new THREE.SpriteMaterial({map:glow,color:0xffe08a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}),pm:{}};
   const rs=()=>{const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?80:68;cam.updateProjectionMatrix();lan.position.set(w<h?.15:.28,-.27,-.75)};addEventListener('resize',rs);rs();requestAnimationFrame(loop)}
 const pmat=c=>G3.pm[c]||(G3.pm[c]=new THREE.SpriteMaterial({map:G3.glow,color:c,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
 function gburst(pos,color,n,sp=6,size=.5){for(let i=0;i<n;i++){const s=new THREE.Sprite(pmat(color));s.position.copy(pos);s.scale.set(size,size,1);G3.scene.add(s);gparts.push({s,v:new THREE.Vector3((rnd0()-.5)*sp,rnd0()*sp*.8,(rnd0()-.5)*sp),l:.7+rnd0()*.4,m:1.1,z:size})}}
-function spawn(kind){const {EG,toon,scene}=G3,m=toon(kind==='r'?0xb85a80:0x8a6ac8,{emissive:kind==='r'?0x2a0818:0x1a0c30});const g=new THREE.Group(),b=new THREE.Mesh(EG.body,m);b.scale.set(1,1.08,1);g.add(b);const t=new THREE.Mesh(EG.tail,m);t.rotation.x=Math.PI;t.position.y=-.85;g.add(t);
-  [-1,1].forEach(s=>{const h=new THREE.Mesh(EG.horn,m);h.position.set(s*.32,.64,0);h.rotation.z=-s*.35;g.add(h);const e=new THREE.Mesh(EG.eye,G3.eyeW);e.position.set(s*.24,.12,.56);g.add(e);const p=new THREE.Mesh(EG.pup,kind==='n'?G3.pupD:G3.pupR);p.position.set(s*.24,.1,.7);g.add(p)});
-  if(kind==='boss'){const c=new THREE.Mesh(EG.crown,G3.goldM);c.position.y=.78;g.add(c)}
-  const glw=new THREE.Sprite(new THREE.SpriteMaterial({map:G3.glow,color:kind==='r'?0xff7aa0:0xb08af0,transparent:true,opacity:.28,depthWrite:false}));glw.scale.set(2.2,2.2,1);glw.position.y=-.2;g.add(glw);
-  const sc=kind==='boss'?2.6:kind==='r'?.9:1;g.scale.setScalar(sc);const pt=pick(G3.portals),d=G3.RAD-1.5;g.position.set(Math.sin(pt.a)*d,1.3*sc,Math.cos(pt.a)*d);
-  const e={g,m,kind,hp:kind==='boss'?20:2,max:kind==='boss'?20:2,spd:kind==='boss'?1.7:kind==='r'?4:2.8,r:.8*sc,sc,ph:rnd0()*6,hit:0,cd:0,dmg:kind==='boss'?18:kind==='r'?11:8,sh:null,em:kind==='r'?0x2a0818:0x1a0c30};
-  if(kind==='boss'){e.sh=new THREE.Mesh(EG.shield,new THREE.MeshBasicMaterial({color:0xff8ab0,transparent:true,opacity:.16,depthWrite:false}));g.add(e.sh);$('gBoss').hidden=false;updBoss(e)}
+function spawn(kind){const {EG,toon,scene}=G3,boss=kind==='boss',warna=kind==='r'?0xb4608a:boss?0x553a86:0x7c66b8,em=kind==='r'?0x2a0818:0x1a0c30,m=toon(warna,{emissive:em}),pucat=toon(kind==='r'?0xf0c8dc:0xdcd2f4);
+  // Ghaflah: makhluk berjubah bertopi tidur yang berjalan sambil tidur (tangan terjulur, mata setengah terpejam, menguap)
+  const g=new THREE.Group(),bd=new THREE.Group();g.add(bd);const cl=new THREE.Mesh(EG.cloak,m);bd.add(cl);
+  const hd=new THREE.Mesh(EG.hood,m);hd.position.y=.74;hd.scale.set(1,.96,1.05);bd.add(hd);
+  const tp=new THREE.Mesh(EG.tip,m);tp.position.set(.12,1.08,-.06);tp.rotation.z=-1.2;tp.rotation.x=-.25;bd.add(tp);
+  const pm=new THREE.Mesh(EG.pom,pucat);pm.position.set(1.02,.86,-.26);bd.add(pm);
+  const fc=new THREE.Mesh(EG.face,G3.pupD);fc.position.set(0,.7,.34);fc.scale.set(1,.86,.55);bd.add(fc);
+  const mataM=new THREE.MeshBasicMaterial({color:kind==='r'?0xffb0c8:0xffe27a});
+  [-1,1].forEach(s=>{const e=new THREE.Mesh(EG.eye,mataM);e.position.set(s*.14,.75,.54);e.scale.set(1.15,.38,.55);bd.add(e)});
+  const mo=new THREE.Mesh(EG.mouth,new THREE.MeshBasicMaterial({color:0x6a2040}));mo.position.set(0,.58,.55);mo.scale.set(1,1.25,.4);bd.add(mo);
+  const tt=[-1,1].map(s=>{const a=new THREE.Group();a.position.set(s*.4,.34,.06);const sl=new THREE.Mesh(EG.sleeve,m);a.add(sl);const h=new THREE.Mesh(EG.hand,pucat);h.position.y=-.82;a.add(h);a.rotation.x=-1.3;a.rotation.z=s*.12;bd.add(a);return a});
+  const kk=[-1,1].map(s=>{const f=new THREE.Mesh(EG.foot,G3.pupD);f.position.set(s*.24,-1.14,.08);f.scale.set(1,.6,1.45);g.add(f);return f});
+  if(boss){const c=new THREE.Mesh(EG.crown,G3.goldM);c.position.y=.92;c.rotation.x=Math.PI/2;bd.add(c);const t=new THREE.Mesh(EG.trim,G3.goldM);t.position.y=-.9;t.rotation.x=Math.PI/2;bd.add(t)}
+  const zs=new THREE.Sprite(new THREE.SpriteMaterial({map:EG.zTex,transparent:true,opacity:0,depthWrite:false}));zs.scale.set(.7,.7,1);zs.position.set(.6,1.5,0);g.add(zs);
+  const glw=new THREE.Sprite(new THREE.SpriteMaterial({map:G3.glow,color:kind==='r'?0xff7aa0:0xb08af0,transparent:true,opacity:.2,depthWrite:false}));glw.scale.set(2.4,2.4,1);glw.position.y=-.3;g.add(glw);
+  const sc=boss?2.6:kind==='r'?.9:1;g.scale.setScalar(sc);const pt=pick(G3.portals),d=G3.RAD-1.5;g.position.set(Math.sin(pt.a)*d,1.3*sc,Math.cos(pt.a)*d);
+  const e={g,bd,tt,kk,zs,m,kind,hp:boss?20:2,max:boss?20:2,spd:boss?1.7:kind==='r'?4:2.8,r:.8*sc,sc,ph:rnd0()*6,hit:0,cd:0,dmg:boss?18:kind==='r'?11:8,sh:null,em};
+  if(boss){e.sh=new THREE.Mesh(EG.shield,new THREE.MeshBasicMaterial({color:0xff8ab0,transparent:true,opacity:.16,depthWrite:false}));e.sh.position.y=.1;g.add(e.sh);$('gBoss').hidden=false;updBoss(e)}
   scene.add(g);enemies.push(e);gburst(g.position,0xc0a0ff,10,4)}
 function ban(b,s){$('gBanB').textContent=b;$('gBanS').textContent=s||'';const e=$('gBan');e.classList.add('on');clearTimeout(ban.h);ban.h=setTimeout(()=>e.classList.remove('on'),2200)}
 function ghud(){$('gHpT').textContent=Math.max(0,Math.round(PL.hp));$('gHp').style.width=Math.max(0,PL.hp)+'%';$('gPas').textContent='+'+earned;$('gWv').textContent=`Gelombang ${wave+1}/${WAVES.length}`;$('gWs').textContent=`${enemies.length+queue.length} Ghaflah · Juz ${gJ}`;
@@ -116,7 +130,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(CUR!=='gar
     for(const e of enemies){const p=e.g.position,dx=PL.x-p.x,dz=PL.z-p.z,d=Math.hypot(dx,dz);
       if(d>e.r+.8){let vx=dx/d,vz=dz/d;for(const o of enemies){if(o===e)continue;const ox=p.x-o.g.position.x,oz=p.z-o.g.position.z,od=Math.hypot(ox,oz);if(od<e.r+o.r&&od>0){vx+=ox/od*.8;vz+=oz/od*.8}}const vl=Math.hypot(vx,vz)||1;const o={x:p.x+vx/vl*e.spd*sdt,z:p.z+vz/vl*e.spd*sdt,r:e.r*.7};collide(o);p.x=o.x;p.z=o.z}
       else if(e.cd<=0){hurt(e.dmg);e.cd=1.1;p.x-=dx/d*1.2;p.z-=dz/d*1.2}
-      e.cd-=sdt;p.y=1.3*e.sc+Math.sin(TT*3+e.ph)*.15*e.sc;e.g.rotation.y=Math.atan2(dx,dz);e.hit-=dt;e.m.emissive.setHex(e.hit>0?0xfff0b0:e.em);if(e.sh)e.sh.material.opacity=.13+.06*Math.sin(TT*5)}
+      e.cd-=sdt;{const w=TT*(e.kind==='r'?9:e.kind==='boss'?4:6)+e.ph,sw=Math.sin(w);p.y=1.3*e.sc+Math.abs(sw)*.07*e.sc;if(e.bd){e.bd.rotation.z=sw*.07;e.tt[0].rotation.x=-1.3+sw*.14;e.tt[1].rotation.x=-1.3-sw*.14;e.kk[0].position.z=.08+sw*.2;e.kk[1].position.z=.08-sw*.2;e.kk[0].position.y=-1.14+Math.max(0,sw)*.1;e.kk[1].position.y=-1.14+Math.max(0,-sw)*.1;const zf=(TT*.45+e.ph)%1;e.zs.position.set(.6+zf*.35,1.35+zf*.9,0);e.zs.material.opacity=Math.sin(zf*Math.PI)*.85}}e.g.rotation.y=Math.atan2(dx,dz);e.hit-=dt;e.m.emissive.setHex(e.hit>0?0xfff0b0:e.em);if(e.sh)e.sh.material.opacity=.13+.06*Math.sin(TT*5)}
     for(const s of bullets){s.s.position.addScaledVector(s.v,sdt);s.l-=sdt;const p=s.s.position;if(Math.hypot(p.x,p.z)>G3.RAD-.6||p.y<.05)s.l=0;for(const b of G3.OBS){if(p.y<2&&Math.hypot(p.x-b.x,p.z-b.z)<b.r){s.l=0;gburst(p,0xffe08a,4,3,.3)}}
       for(const e of enemies){if(s.l<=0||e.dead)continue;if(p.distanceTo(e.g.position)<e.r+.35){s.l=0;hits++;if(e.sh)gburst(p,0xff8ab0,6,5,.35);else{dmg(e,1);gburst(p,0xffe08a,6,4,.35)}}}if(s.l<=0)scene.remove(s.s)}
     const n0=enemies.length;bullets=bullets.filter(s=>s.l>0);enemies=enemies.filter(e=>!e.dead);if(enemies.length!==n0)ghud();hurtT-=dt}
@@ -137,7 +151,7 @@ if(location.hash==='#uji')window.GH={PL,get enemies(){return enemies},spawn:k=>s
 }
 /* ===== boot ===== */
 let INTRO_DONE=false;
-async function startGame(){S.view=S.tier;await loadTier(S.tier);layoutHub();home();hud();if(window.lahanKoreksi)lahanKoreksi();for(let t=0;t<S.tier;t++)loadTier(t).catch(()=>{});$('gate').hidden=true;$('load').hidden=true;go('hub');if(!frameHub.on){frameHub.on=1;requestAnimationFrame(frameHub)}
+async function startGame(){S.view=S.tier;await loadTier(S.tier);layoutHub();home();hud();if(window.lahanKoreksi)lahanKoreksi();if(window.notifSegarkan)notifSegarkan();if(window.capCek)setTimeout(capCek,4000);for(let t=0;t<S.tier;t++)loadTier(t).catch(()=>{});$('gate').hidden=true;$('load').hidden=true;go('hub');if(!frameHub.on){frameHub.on=1;requestAnimationFrame(frameHub)}
   window.lanjutIntro=()=>{if(!(S.tut&1)){S.tut|=1;save();const santri=NET.P&&NET.P.tipe==='santri';setTimeout(()=>modal(`<header>${esc(window.judulDesa?judulDesa(S.tier):'Benteng Huffazh')}<small>${esc(NET.P?NET.P.nama:'')}</small></header><p style="text-align:left">Desamu berdiri di <b>Juz 30</b>. Ketuk tanda <b>+</b> untuk mendirikan bangunan lewat murajaah; tiap bangunan menjaga seperempat juz.</p><p style="text-align:left"><b>Rihlah</b> membuka wilayah juz berikutnya, <b>Duel</b> merebutnya, dan <b>Garda</b> menambah pasukan sekaligus memperkuat bangunan.${santri?` Wilayah yang bisa dibuka mengikuti hafalan yang sudah disetorkan (${MAXJ} juz).`:' Tiap 5 juz, wilayahmu naik tingkat.'}</p>`,[{t:'Bismillah, mulai',f:()=>setTimeout(()=>{if(window.sholatTawarIzin)sholatTawarIzin()},300)}]),350)}else setTimeout(()=>{if(window.sholatTawarIzin&&!$('modal').classList.contains('on'))sholatTawarIzin()},700)};
   if(window.desaMulai)desaMulai();else lanjutIntro();if(window.misiMulai)misiMulai();if(window.seranganMasuk)seranganMasuk()}
 function boot(){resizeHub();addEventListener('resize',resizeHub);netInit();
