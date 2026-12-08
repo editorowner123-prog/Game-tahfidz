@@ -75,6 +75,27 @@ async function adObrolan() {
 async function adRiwayat() {
   const r = await adRpc('game_admin_riwayat'), NAMA = { koreksi_emas: 'Koreksi emas', koreksi_keping: 'Koreksi keping', koreksi_pasukan: 'Koreksi pasukan', koreksi_reset_lahan: 'Atur ulang tanah', bisu: 'Bisukan', cabut_bisu: 'Cabut bisu' };
   const baris = r.riwayat.map(x => `<div class="li"><div><b>${esc(NAMA[x.aksi] || x.aksi)} · ${esc(x.nama)}</b><small>${x.tgl}${x.detail ? ' · ' + esc(x.detail) : ''}</small></div></div>`).join('') || '<p class="note">Belum ada tindakan.</p>';
-  sheet(head('Panel admin', 'Riwayat tindakan') + `<div class="sb">${adTab()}<div class="list"><div class="li"><div><b>Koreksi menunggu pemain membuka game: ${r.menunggu}</b><small>Koreksi diterapkan saat pemain membuka game.</small></div></div></div><div class="list" style="margin-top:10px">${baris}</div><p class="note">40 tindakan terakhir.</p></div>`);
-  adIkatTab();
+  sheet(head('Panel admin', 'Riwayat tindakan') + `<div class="sb">${adTab()}<div class="list"><div class="li"><div><b>Koreksi menunggu pemain membuka game: ${r.menunggu}</b><small>Koreksi diterapkan saat pemain membuka game.</small></div></div></div><div class="list" style="margin-top:10px">${baris}</div><p class="note">40 tindakan terakhir.</p>
+    <h4 class="jlH">Notifikasi push</h4><div id="adNotif"><p class="note">Memeriksa…</p></div></div>`);
+  adIkatTab(); adNotif();
+}
+
+/* ---------- notifikasi push: kunci VAPID dibuat di browser admin, disimpan di server (SQL 12) ---------- */
+async function adNotif() {
+  const el = $('adNotif'); if (!el) return; let c;
+  try { c = await adRpc('game_push_cek') } catch (e) { el.innerHTML = `<p class="note">Belum tersedia: ${esc(netErr(e))}. Jalankan SQL 12 dulu.</p>`; return }
+  const akhir = (c.terakhir || []).slice(0, 3).map(x => `${x.status || 'gagal'} ${esc(x.isi || '')}`).join(' · ');
+  el.innerHTML = `<div class="list"><div class="li"><div><b>${c.kunci ? 'Kunci notifikasi siap' : 'Kunci notifikasi belum dibuat'}</b><small>${c.langganan} HP berlangganan · kunci layanan ${c.kunci_layanan ? 'tersimpan' : 'belum disimpan (lihat SQL 9)'} · pemeriksa 10 menit ${c.cron ? 'aktif' : 'belum aktif'}${akhir ? ' · respons terakhir: ' + akhir : ''}</small></div></div></div>
+    <div class="row"><button class="btn ${c.kunci ? 'b-soft' : 'b-gold'}" id="adKunciNotif">${c.kunci ? 'Buat ulang kunci' : 'Buat kunci notifikasi'}</button></div>
+    <p class="note">Kunci dibuat sekali. Membuat ulang membuat semua HP perlu menyalakan notifikasi lagi. Pengiriman memakai Edge Function bh-push di Supabase.</p>`;
+  $('adKunciNotif').onclick = async () => {
+    if (c.kunci && !confirm('Buat ulang kunci? Semua pemain perlu menyalakan notifikasi lagi.')) return;
+    try {
+      const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+      const jwk = await crypto.subtle.exportKey('jwk', kp.privateKey), raw = new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey));
+      const pub = btoa(String.fromCharCode(...raw)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      await adRpc('game_push_atur_kunci', { p_publik: pub, p_privat: { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y, d: jwk.d } });
+      toast('Kunci notifikasi dibuat.'); adNotif();
+    } catch (e) { toast(netErr(e)) }
+  };
 }
