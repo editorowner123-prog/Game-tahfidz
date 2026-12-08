@@ -162,15 +162,17 @@ function bukaLahan(s) {
   if ($('lhK')) $('lhK').onclick = () => beli('k'); if ($('lhE')) $('lhE').onclick = () => beli('e');
   sh.querySelectorAll('[data-jn]').forEach(b => b.onclick = () => { rec.j = b.dataset.jn; rec.c = null; rec.t = 0; naikLahan(); bukaLahan(s) });
   sh.querySelectorAll('[data-tm]').forEach(b => b.onclick = () => { const v = TAMAN[b.dataset.tm]; if (S.gold < v.harga) return; S.gold -= v.harga; rec.c = b.dataset.tm; if (window.sfx) sfx('bangun'); naikLahan(); bukaLahan(s) });
-  sh.querySelectorAll('[data-tn]').forEach(b => b.onclick = () => { const v = TANAM[b.dataset.tn]; if (S.gold < v.bibit || (S.tier | 0) < v.tier) return; S.gold -= v.bibit; rec.c = b.dataset.tn; rec.t = Date.now(); if (window.sfx) sfx('ketuk'); save(); hud(); toast(`${v.nm} ditanam. Panen dalam ${v.menit >= 60 ? v.menit / 60 + ' jam' : v.menit + ' menit'}.`); closeSheet() });
+  sh.querySelectorAll('[data-tn]').forEach(b => b.onclick = () => { const v = TANAM[b.dataset.tn]; if (S.gold < v.bibit || (S.tier | 0) < v.tier) return; S.gold -= v.bibit; rec.c = b.dataset.tn; rec.t = Date.now(); lahanSiapCatat(); if (window.sfx) sfx('ketuk'); save(); hud(); toast(`${v.nm} ditanam. Panen dalam ${v.menit >= 60 ? v.menit / 60 + ' jam' : v.menit + ' menit'}.`); closeSheet() });
   if ($('lhKosong')) $('lhKosong').onclick = () => { rec.j = null; rec.c = null; rec.t = 0; naikLahan(); bukaLahan(s) };
-  if ($('lhCabut')) $('lhCabut').onclick = () => { rec.c = null; rec.t = 0; save(); closeSheet(); toast('Tanaman dicabut.') };
+  if ($('lhCabut')) $('lhCabut').onclick = () => { rec.c = null; rec.t = 0; lahanSiapCatat(); save(); closeSheet(); toast('Tanaman dicabut.') };
   if ($('lhPanen')) $('lhPanen').onclick = () => { const r = panenSatu(s.id); if (r) { closeSheet(); toast(`Panen ${r.n} ${r.nm}. Jual di pasar untuk jadi emas.`) } };
 }
+// waktu panen terdekat, dibaca server untuk notifikasi "Panen siap"
+function lahanSiapCatat() { const d = lahanData(); let m = 0; for (const r of Object.values(d.l)) if (r && r.c && TANAM[r.c] && r.t) { const s = r.t + TANAM[r.c].menit * 60e3; if (s > Date.now() && (!m || s < m)) m = s } if (m) d.siap = m; else delete d.siap }
 function panenSatu(id) {
   const d = lahanData(), rec = d.l[id]; if (!rec || !rec.c || !TANAM[rec.c]) return null; const T = TANAM[rec.c];
   if (!lahanTahap(rec).siap) return null; if (gudangTotal() + T.n > GUDANG_MAKS) return null;
-  d.hasil[rec.c] = (d.hasil[rec.c] | 0) + T.n; rec.c = null; rec.t = 0; if (window.sfx) sfx('koin'); save(); return { n: T.n, nm: T.nm.toLowerCase() };
+  d.hasil[rec.c] = (d.hasil[rec.c] | 0) + T.n; rec.c = null; rec.t = 0; lahanSiapCatat(); if (window.capCatat) capCatat('panen', 1); if (window.sfx) sfx('koin'); save(); return { n: T.n, nm: T.nm.toLowerCase() };
 }
 
 /* ---------- gudang & pasar ---------- */
@@ -201,7 +203,7 @@ async function lahanKoreksi() {
       else if (x.jenis === 'pasukan') { S.pas = Math.max(0, (S.pas || 0) + x.nilai); ket.push((x.nilai > 0 ? '+' : '') + x.nilai + ' pasukan') }
       else if (x.jenis === 'reset_lahan') { S.lahan = { l: {}, hasil: {} }; ket.push('tanah diatur ulang') }
     }
-    save(); hud(); if (typeof layoutHub === 'function' && CUR === 'hub') layoutHub(); toast('Admin menyesuaikan progresmu: ' + ket.join(', ') + '.');
+    save(); hud(); if (typeof layoutHub === 'function' && CUR === 'hub') layoutHub(); const lain = k.filter(x => x.oleh === 'liga').map(x => x.catatan + ': +' + x.nilai + ' Keping Bintang'); toast(k.every(x => x.oleh === 'liga') ? lain.join('. ') + '.' : 'Admin menyesuaikan progresmu: ' + ket.join(', ') + '.');
     try { if (typeof netSimpanSekarang === 'function') netSimpanSekarang() } catch (e) { }
   } catch (e) { }
 }
