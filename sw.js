@@ -4,12 +4,12 @@
    Data juz disimpan permanen di HP (isinya tidak pernah berubah) supaya hemat kuota.
    Panggilan ke Supabase (login, simpan progres) tidak pernah disimpan.
    Naikkan VERSI hanya kalau file ini sendiri atau daftar INTI berubah. */
-const VERSI = 'bh-inti-12';
+const VERSI = 'bh-inti-14';
 const DATA = 'bh-data-1';
 const LUAR = 'bh-luar-1';
 const INTI = [
   './', 'index.html', 'style.css', 'config.js', 'core.js', 'hub.js', 'rihlah.js', 'duel.js', 'garda.js',
-  'net.js', 'pwa.js', 'sholat.js', 'cuaca.js', 'desa.js', 'misi.js', 'pasukan.js', 'serang.js', 'gaya.js', 'tata.js', 'luas.js', 'dunia.js', 'musim.js', 'kartu.js', 'halaqah.js', 'obrolan.js', 'suara.js', 'manifest.json', 'data/surah.json',
+  'net.js', 'pwa.js', 'sholat.js', 'cuaca.js', 'desa.js', 'misi.js', 'pasukan.js', 'serang.js', 'tempur.js', 'gaya.js', 'tata.js', 'luas.js', 'tanah.js', 'admin.js', 'dunia.js', 'musim.js', 'kartu.js', 'halaqah.js', 'perang.js', 'capai.js', 'notif.js', 'obrolan.js', 'suara.js', 'manifest.json', 'data/surah.json',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon-32.png'
 ];
 const LUAR_OK = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
@@ -67,7 +67,13 @@ self.addEventListener('fetch', e => {
   // Selain itu (termasuk Supabase) dibiarkan langsung ke internet.
 });
 
-// Ketuk notifikasi pengingat sholat: buka/fokuskan game.
+// Notifikasi push dari server (diserang, panen siap, perang halaqah).
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data ? e.data.json() : {} } catch (_) { d = { isi: e.data ? e.data.text() : '' } }
+  e.waitUntil(self.registration.showNotification(d.judul || 'Benteng Huffazh', { body: d.isi || '', tag: d.tag || 'bh', icon: 'icon-192.png', badge: 'favicon-32.png', renotify: true }));
+});
+
+// Ketuk notifikasi (pengingat sholat atau push): buka/fokuskan game.
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
