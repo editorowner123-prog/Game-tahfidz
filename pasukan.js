@@ -20,23 +20,7 @@ const angkaPendek = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace('.0', '') + 'jt
 const biayaLatih = () => 100 * ((S.latih || 0) + 1);
 function hudPasukan() { const k = $('kuatS'); if (k) k.textContent = '⚔ ' + angkaPendek(kuatTotal()) }
 
-/* ---------- barak ---------- */
-function bukaBarak() {
-  sel = null; const L = S.latih || 0, c = biayaLatih(), bisa = L < LATIH_MAX && S.gold >= c && S.pas >= 10, SR_ = window.SERANG || {};
-  const ml = mLv(), jaga = Math.min(8, Math.floor((S.pas || 0) / 8)), bb = Math.round(bonusBangunan() * 100);
-  const alasan = L >= LATIH_MAX ? 'Latihan sudah di tingkat tertinggi.' : S.pas < 10 ? 'Butuh minimal 10 pasukan untuk berlatih.' : S.gold < c ? `Butuh ${c} emas. Kumpulkan dari murajaah.` : `Kekuatan tiap prajurit naik 10%.`;
-  sheet(head('Barak pasukan', `${window.judulDesa ? judulDesa(S.view) : 'Desa'} · latihan Lv ${L}/${LATIH_MAX}`) + `<div class="sb">
-    <div class="grid2"><div class="stat"><b>${S.pas || 0}</b>jumlah pasukan</div><div class="stat"><b>${angkaPendek(kuatTotal())}</b>kekuatan total</div>
-    <div class="stat"><b>${kuatPer().toFixed(1).replace('.0', '')}</b>kekuatan per prajurit</div><div class="stat"><b>${SR_.sisa == null ? 2 : SR_.sisa}/2</b>serangan hari ini</div></div>
-    <p class="p">Pasukan bertambah lewat <b>Garda Hafizh</b>: tiap Ghaflah yang dikalahkan menjadi 1 pasukan. Kekuatan naik dengan latihan dan dengan Asrama serta Benteng yang berdiri (+2% per level, sekarang +${bb}%).</p>
-    <div class="row"><button class="btn b-gold nowrap" id="bLatih" ${bisa ? '' : 'disabled'}>${COIN}Latih Lv ${Math.min(LATIH_MAX, L + 1)} · ${c}</button><button class="btn b-maroon" id="bSerang">Serang desa lain</button></div>
-    <p class="note">${alasan}</p>
-    <div class="list" style="margin-top:12px"><div class="li"><div><b>Pertahanan desa</b><small>Saat diserang: Menara Jaga memanah, Benteng melontar batu, ${jaga ? `${jaga} penjaga keluar dari masjid` : 'penjaga keluar dari masjid (1 per 8 pasukan)'}. ${ml >= 3 ? `Masjid Lv ${ml} ikut menyerang dengan cahaya.` : `Masjid ikut menyerang mulai Lv 3 (sekarang Lv ${ml}).`}${SR_.lindung ? ' Desamu sedang dilindungi 24 jam setelah diserang.' : ''}</small></div></div></div>
-    <p class="note">Kalah dalam serangan atau saat diserang mengurangi 25 pasukan.</p></div>`);
-  const [x, y] = WARGA.lap ? P(...WARGA.lap.c, 20) : P(MM / 2, MM / 2); focusAt(x, y, .3);
-  $('bLatih').onclick = () => { const c = biayaLatih(); if (S.gold < c || (S.latih || 0) >= LATIH_MAX) return; S.gold -= c; S.latih = (S.latih || 0) + 1; save(); hud('pasP'); if (window.sfx) sfx('naik'); toast(`Pasukan berlatih. Kekuatan per prajurit kini ${kuatPer().toFixed(1).replace('.0', '')}.`); WARGA.tanda = ''; bukaBarak() };
-  $('bSerang').onclick = () => { if (window.bukaDaftarSerang) bukaDaftarSerang() };
-}
+/* ---------- barak: lihat tempur.js ---------- */
 
 /* ---------- jaringan jalan untuk pejalan kaki ---------- */
 const DIR4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
